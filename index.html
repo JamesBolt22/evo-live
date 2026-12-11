@@ -91,7 +91,7 @@ function show(d) {
   const left = d.status === 'running' && d.secs10 ? Math.round((d.units - d.time) / 10 * d.secs10 / 60) : null;
   document.getElementById('sub').textContent =
     `${fmt(d.nodes)} nodes · time ${fmt(d.time)} of ${fmt(d.units)} · ` +
-    (d.status === 'ended' ? 'ended' : `running, ${d.secs10 ? d.secs10.toFixed(0) + ' s per 10 time units' : ''}` + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
+    (d.status === 'ended' ? 'ended' : d.status === 'stopped' ? 'stopped' + (d.note ? ': ' + d.note : '') : `running, ${d.secs10 ? d.secs10.toFixed(0) + ' s per 10 time units' : ''}` + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
     ` · updated ${ago === 0 ? 'just now' : ago + ' min ago'}`;
   document.getElementById('prog').style.width = (100 * d.time / d.units).toFixed(1) + '%';
   document.getElementById('n-copiers').textContent = fmt(d.now.copiers);

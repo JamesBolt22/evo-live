@@ -34,6 +34,11 @@
   .seg { display: inline-flex; margin: 0 0 6px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px rgba(11, 11, 11, 0.18); }
   .seg button { font: inherit; font-size: 12.5px; padding: 4px 11px; border: 0; background: var(--surface); color: var(--ink2); cursor: pointer; }
   .seg button.on { background: var(--ink); color: #ffffff; }
+  .runs > div { padding: 7px 0; border-top: 1px solid var(--grid); font-size: 13px; }
+  .runs b { font-weight: 600; }
+  .runs .who { color: var(--ink2); }
+  .runs code { font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+  .runs .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -92,6 +97,18 @@
       if it comes back. Tap near a line to see its code; tap a name below to hide it.</p>
     <div class="seg"><button id="b-log" class="on">log scale</button><button id="b-lin">plain counts</button></div>
     <div class="chart tall"><canvas id="c-top"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>What do the codes run differently?</h2>
+    <p class="note">Every 100 time units, the creatures by how their code compares with the code their line began with
+      (its first copier's, or the oldest saved in its line). A word no line can reach is never run, as the handful after
+      the copier's last jump: a change there changes nothing a creature does. Only a change in a word it can run can.
+      Which words can run is read from the words, by the chip's own rules.</p>
+    <div class="chart short"><canvas id="c-runs"></canvas></div>
+    <p class="note" id="runs-note" style="margin-top: 10px">The codes with the most creatures, and what each runs
+      differently from where its line began.</p>
+    <div class="runs" id="t-runs"></div>
   </section>
 
   <section class="card">
@@ -212,7 +229,7 @@ function drawCodes(d) {
   draw('c-top', sets, { parse: true, nearest: true, log: codesLog, y: 'creatures with the code',
     legendFilter: item => !sets[item.datasetIndex].faint,
     label: c => { const r = ca[c.raw.c]; return r ? [`code ${r[0]}: ${fmt(c.parsed.y)} creatures`, `${codeWho(r)}, ${r[3]} word${r[3] === 1 ? '' : 's'}`,
-      r[4] ? `${fmt(r[4])} copies made, ${fmt(r[5])} the same` : 'no copies made yet'] : ''; } });
+      r[4] ? `${fmt(r[4])} copies made, ${fmt(r[5])} the same` : 'no copies made yet', ...(r[8] || [])] : ''; } });
   charts['c-top'].$log = codesLog;
 }
 function setScale(log) {
@@ -221,6 +238,51 @@ function setScale(log) {
   document.getElementById('b-lin').classList.toggle('on', !log);
   if (lastData) drawCodes(lastData);
 }
+// what the codes run differently from where their line began (11 Dec: "I don't really know why"): the creatures by kind
+// at each time the run saves every code's words, and the biggest codes' changes in words they can run
+const RUNKINDS = [['same', 'every word as where its line began', 's1'], ['unrun', 'changed only in words it never runs', 'quiet'],
+  ['runs', 'changed in a word it can run', 's2'], ['short', 'cut short: lacking words it ran', 's5'],
+  ['unknown', 'nothing saved in its line to compare with', 'faint']];
+function drawChanges(d) {
+  const ch = d.changes, list = document.getElementById('t-runs');
+  list.textContent = '';
+  if (!ch || !ch.at || !ch.at.length) { list.textContent = 'The run saves every code\'s words at time 100, 200, and so on.'; return; }
+  const sets = RUNKINDS.filter(k => (ch[k[0]] || []).some(v => v > 0)).map(k => ({
+    label: `${k[1]}: ${fmt(lastOf(ch[k[0]]))}`, data: ch[k[0]], backgroundColor: C(k[2]), borderColor: C('surface'), borderWidth: 1 }));
+  const options = { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', reverse: true, labels: { boxWidth: 12, boxHeight: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { title: items => 'time ' + items[0].label, label: c => c.dataset.label.split(':')[0] + ': ' + fmt(c.parsed.y) } } },
+    scales: { x: { stacked: true, title: { display: true, text: 'time units' }, grid: { display: false }, border: { color: C('axis') } },
+              y: { stacked: true, beginAtZero: true, title: { display: true, text: 'creatures' }, grid: { color: C('grid') },
+                   border: { display: false }, ticks: { maxTicksLimit: 6 } } } };
+  const labels = ch.at.map(v => fmt(v));
+  if (charts['c-runs']) { const c = charts['c-runs']; c.data.labels = labels; c.data.datasets = sets; c.options = options; c.update('none'); }
+  else charts['c-runs'] = new Chart(document.getElementById('c-runs'), { type: 'bar', data: { labels, datasets: sets }, options });
+  document.getElementById('runs-note').textContent =
+    `The ${ch.top.length} codes with the most creatures at time ${fmt(lastOf(ch.at))}, and what each runs differently from where its line began.`;
+  const add = (to, text, tag) => { const e = document.createElement(tag || 'div'); e.textContent = text; to.append(e); return e; };
+  for (const e of ch.top) {
+    const row = document.createElement('div'), head = document.createElement('div'), what = document.createElement('div');
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = famColour(e.founder);
+    head.append(dot); add(head, `code ${e.code}`, 'b');
+    add(head, ` · ${famName(e.founder)}, generation ${e.gen} · ${fmt(e.alive)} creatures · ${fmt(e.made)} copies made, ${fmt(e.same)} the same`, 'span').className = 'who';
+    const from = e.root ? 'its first copier' : `code ${e.base}`, n = e.run.length + e.runMore, s = v => v === 1 ? '' : 's';
+    if (e.kind === 'unknown') what.textContent = 'nothing saved in its line to compare with';
+    else if (e.base === e.code) what.textContent = 'the code its line began with';
+    else if (e.kind === 'same') what.textContent = `every word as ${from}`;
+    else if (e.kind === 'unrun') what.textContent = `runs what ${from} ran; ${e.other} word${s(e.other)} it never runs changed`;
+    else if (e.kind === 'short') what.textContent = `cut short: it lacks the words ${from} ran from word ${e.lost} on`;
+    else {
+      what.textContent = (n ? `runs ${n === 1 ? 'a change' : n + ' changes'} from ${from}` : `runs past where ${from} ended`) +
+        (e.other ? ` (and ${e.other} word${s(e.other)} it never runs changed)` : '') + ':';
+      for (const [k, was, now] of e.run) add(add(what, ''), `word ${k}: ${was} → ${now}`, 'code');
+      if (e.runMore) add(what, `and ${e.runMore} more`);
+      if (e.gained) add(what, `${e.gained} word${s(e.gained)} it runs past where ${from} ended`);
+    }
+    row.append(head, what); list.append(row);
+  }
+}
+
 document.getElementById('b-log').onclick = () => setScale(true);
 document.getElementById('b-lin').onclick = () => setScale(false);
 
@@ -286,6 +348,7 @@ function show(d) {
                    line(`held by two or more: ${fmt(lastOf(c.two))}`, t, c.two, C('s1')),
                    line(`bred true: ${fmt(lastOf(c.bred))}`, t, c.bred, C('s3'), [5, 4])], { y: 'codes' });
   drawCodes(d);
+  drawChanges(d);
 
   // how far
   draw('c-gen', [line(`on average: ${lastOf(d.gen.mean).toFixed(1)}`, t, d.gen.mean, C('s1')),

@@ -52,8 +52,8 @@
   <section class="card">
     <h2>What are the creatures doing?</h2>
     <p class="note">The share of all creatures doing each thing in the last time unit. A creature is a first copier, or
-      anything a copier made that has run and whose code holds a line that costs food: letting go, reading, writing or
-      sending. Made things with only free lines (moving, seeing, joining, eating, waiting) are food, not creatures.</p>
+      anything a copier made that has run and whose code holds a line that costs food: looking, letting go, reading,
+      writing or sending. Made things with only free lines (moving, joining, eating, waiting) are food, not creatures.</p>
     <div class="chart"><canvas id="c-doing"></canvas></div>
   </section>
 
@@ -115,7 +115,8 @@
   <section class="card">
     <h2>Where does the food go?</h2>
     <p class="note">Words eaten in each time unit, and words spent on the calls that cost: a word a call, from what a
-      creature ate, or from its own code when it has nothing else.</p>
+      creature ate, or from its own code when it has nothing else. A write onto another's end puts its word there, as
+      the word written, so it is not counted as spent.</p>
     <div class="chart short"><canvas id="c-spent"></canvas></div>
   </section>
 </main>

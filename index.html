@@ -96,7 +96,7 @@
     <p class="note">One line for each code two or more creatures have had: how many creatures had it, every 5 time
       units, in the colour of the first copier its line began with (as in the box). The 8 codes that ever had the most
       are bold and named below; the rest are faint. A line breaks when fewer than two have the code, and starts again
-      if it comes back. Tap near a line to see its code; tap a name below to hide it.</p>
+      if it comes back. Tap near a line to see its code; tap a name below to hide it.<span id="codes-shown"></span></p>
     <div class="seg"><button id="b-log" class="on">log scale</button><button id="b-lin">plain counts</button></div>
     <div class="chart tall"><canvas id="c-top"></canvas></div>
   </section>
@@ -152,7 +152,11 @@ let stamp = null, lastData = null, codesLog = true;
 // each first copier's family keeps one colour on every chart: copier N takes the palette's slot N
 const FAM = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], MAT = '#4d4d4d';
 const famColour = f => f >= 0 && f < FAM.length ? C(FAM[f]) : MAT;
-const famName = f => f >= 0 ? `copier ${f + 1}'s line` : 'lines begun by material';
+// a run with more founders than colours sends the names of its biggest lines and of the rest (famWho)
+let FAMWHO = null;
+const who = f => FAMWHO && FAMWHO[f] ? FAMWHO[f] : `copier ${f + 1}`;
+const whose = w => w.endsWith('s') ? `${w}'` : `${w}'s`;
+const famName = f => f >= 0 ? `${whose(who(f))} line${who(f).endsWith('s') ? 's' : ''}` : 'lines begun by material';
 function fade(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 const nice = v => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9;   // 1, 10, 100, ...
 // the time axis ends at the last count: its label is left out when it would sit on the one before
@@ -201,7 +205,7 @@ function draw(id, datasets, opts) {
 // every code two or more creatures have had, a line each; a family's lines are one dataset, broken between codes
 function codeWho(r) {
   const f = r[1], g = r[2];
-  return f >= 0 ? (g === 0 ? `copier ${f + 1}'s own code` : `copier ${f + 1}'s line, generation ${g}`)
+  return f >= 0 ? (g === 0 ? `${whose(who(f))} own code` : `${famName(f)}, generation ${g}`)
                 : `a line begun by material, generation ${g}`;
 }
 // the codes that ever had the most creatures are bold (11 Dec, his pick: "1 sounds good"), named in the legend; the
@@ -209,6 +213,9 @@ function codeWho(r) {
 const BOLD = 8;
 function drawCodes(d) {
   const ca = (d.codes && d.codes.all) || [], t5 = (d.codes && d.codes.t5) || [], fams = new Map();
+  const total = (d.codes && d.codes.total) || ca.length;
+  document.getElementById('codes-shown').textContent = total > ca.length
+    ? ` Drawn: the ${fmt(ca.length)} that had the most creatures, of ${fmt(total)} codes two or more have had.` : '';
   const peak = ca.map(r => Math.max(...r[7]));
   const bold = ca.map((r, i) => i).sort((p, q) => peak[q] - peak[p] || ca[p][0] - ca[q][0]).slice(0, BOLD);
   const isBold = new Set(bold);
@@ -301,6 +308,7 @@ document.getElementById('b-lin').onclick = () => setScale(false);
 
 function show(d) {
   lastData = d;
+  FAMWHO = d.famWho || null;
   const t = d.t, now = d.now;
   const ago = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 60000));
   const left = d.status === 'running' && d.secs5 ? Math.round((d.units - d.time) / 5 * d.secs5 / 60) : null;

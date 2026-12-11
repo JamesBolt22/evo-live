@@ -6,24 +6,31 @@
 <title>Live run</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <style>
-  :root { --ink: #191919; --ink2: #666; --line: #e7e7e7; --bg: #fff; --tile: #f6f6f4; }
+  :root {
+    color-scheme: light;
+    --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --plane: #f4f4f2; --surface: #ffffff;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+    --quiet: #a8a8a8; --faint: #dadada;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--plane); }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 12px 48px; }
   h1 { font-size: 20px; margin: 4px 0 2px; }
   .sub { color: var(--ink2); font-size: 13.5px; }
-  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 6px; }
-  .tile { background: var(--tile); border-radius: 10px; padding: 9px 11px; }
-  .tile b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin: 8px 0 12px; }
+  .bar i { display: block; height: 100%; background: var(--s1); }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tile, .card { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px rgba(11, 11, 11, 0.08); }
+  .tile { padding: 10px 12px; }
+  .tile b { display: block; font-size: 25px; line-height: 1.2; }
   .tile span { color: var(--ink2); font-size: 12.5px; }
-  h2 { font-size: 15.5px; margin: 22px 0 2px; }
-  .note { color: var(--ink2); font-size: 12.5px; margin: 0 0 6px; }
-  .chart { position: relative; height: 320px; }
-  .chart.tall { height: 470px; }
-  .chart.mid { height: 400px; }
-  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
-  .bar i { display: block; height: 100%; background: #257de0; }
-  #err { color: #b3261e; font-size: 13px; }
+  .card { padding: 12px 12px 8px; margin-top: 12px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  .note { color: var(--ink2); font-size: 13px; margin: 0 0 8px; }
+  .chart { position: relative; height: 300px; }
+  .chart.tall { height: 400px; }
+  .chart.short { height: 230px; }
+  #err { color: #b3261e; font-size: 13px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -32,105 +39,182 @@
   <div class="sub" id="sub">loading…</div>
   <div class="bar"><i id="prog" style="width:0"></i></div>
   <div class="tiles">
-    <div class="tile"><b id="n-copiers">–</b><span>copiers running</span></div>
-    <div class="tile"><b id="n-codes">–</b><span>codes among them</span></div>
-    <div class="tile"><b id="n-food">–</b><span>words of food in the box</span></div>
-    <div class="tile"><b id="n-exact">–</b><span>exact first copiers</span></div>
+    <div class="tile"><b id="n-creatures">–</b><span id="s-creatures">creatures</span></div>
+    <div class="tile"><b id="n-copying">–</b><span>of them writing a copy right now</span></div>
+    <div class="tile"><b id="n-codes">–</b><span id="s-codes">codes</span></div>
+    <div class="tile"><b id="n-gen">–</b><span id="s-gen">generations deep</span></div>
   </div>
   <div id="err"></div>
 
-  <h2>1 &nbsp;What the box holds, but water</h2>
-  <p class="note">The vent along a quarter of the floor, and the whole box as a vent now and then; wear and copy breaks on.</p>
-  <div class="chart mid"><canvas id="c1"></canvas></div>
+  <section class="card">
+    <h2>What are the creatures doing?</h2>
+    <p class="note">The share of all creatures doing each thing in the last time unit. A creature is anything a copier made
+      that has run, and the first copiers.</p>
+    <div class="chart"><canvas id="c-doing"></canvas></div>
+  </section>
 
-  <h2>2 &nbsp;Food</h2>
-  <p class="note">Words of food in the box (material whose first call moves water); words eaten and written onto copies in each time unit.</p>
-  <div class="chart"><canvas id="c2"></canvas></div>
+  <section class="card">
+    <h2>What is in the box?</h2>
+    <p class="note">Creatures by the first copier their line began with; copies that never ran (left part done); and the
+      vents' material. Water is left out.</p>
+    <div class="chart tall"><canvas id="c-box"></canvas></div>
+  </section>
 
-  <h2>3 &nbsp;Running copiers by their code</h2>
-  <p class="note">The six commonest codes now (words 0–65 its code, 66–73 the lines after it); codes held by one copier are in “all other codes”.</p>
-  <div class="chart tall"><canvas id="c3"></canvas></div>
+  <section class="card">
+    <h2>Are new creatures the same as their maker?</h2>
+    <p class="note">Creatures made in each 5 time units, by how their code (their words when they first ran) compares with
+      their maker's.</p>
+    <div class="chart"><canvas id="c-births"></canvas></div>
+  </section>
 
-  <h2>4 &nbsp;How many codes</h2>
-  <div class="chart"><canvas id="c4"></canvas></div>
+  <section class="card">
+    <h2>How many codes, and do they breed true?</h2>
+    <p class="note">A code breeds true once a creature with it has made a copy exactly like itself.</p>
+    <div class="chart short"><canvas id="c-codes"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Which codes are winning?</h2>
+    <p class="note">The six codes the most creatures have now, and how many had each over time.</p>
+    <div class="chart tall"><canvas id="c-top"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>How far from the start?</h2>
+    <p class="note">Generations: makings since a first copier, along each creature's line.</p>
+    <div class="chart short"><canvas id="c-gen"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>How long are the codes, and how much have they changed?</h2>
+    <p class="note">Words in a code; and words changed along a line, making by making, since its first copier.</p>
+    <div class="chart short"><canvas id="c-words"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Food</h2>
+    <p class="note" id="food-note">Words of food in the box (the vents' material whose first call moves water).</p>
+    <div class="chart short"><canvas id="c-food"></canvas></div>
+  </section>
 </main>
 <script>
-const FAM = ['#1b4f9c', '#3f86d8', '#8db8ec'];
-const CODE = ['#1b4f9c', '#f47230', '#00b894', '#6a4ce2', '#e0457b', '#d9a400'];
+const css = getComputedStyle(document.documentElement);
+const C = k => css.getPropertyValue('--' + k).trim();
+const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('en-GB');
+const lastOf = a => a[a.length - 1];
 const charts = {};
-const fmt = n => n == null ? '–' : n.toLocaleString('en-GB');
+let stamp = null;
 
-function xy(t, data) { return data.map((v, k) => ({ x: t[k], y: v })); }
+Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+Chart.defaults.color = '#666666';
 
-function area(label, t, data, colour, first) {
-  return { label, data: xy(t, data), backgroundColor: colour, borderColor: colour, borderWidth: 0, fill: first ? 'origin' : '-1', pointRadius: 0, tension: 0 };
+function pts(t, data, extra) { return data.map((v, k) => extra ? { x: t[k], y: v, n: extra[k] } : { x: t[k], y: v }); }
+function area(label, t, data, colour, first, extra) {
+  return { label, data: pts(t, data, extra), backgroundColor: colour, borderColor: '#ffffff', borderWidth: 0.6,
+           fill: first ? 'origin' : '-1', pointRadius: 0, tension: 0 };
 }
 function line(label, t, data, colour, dash) {
-  return { label, data: xy(t, data), borderColor: colour, backgroundColor: colour, borderWidth: 2, fill: false, pointRadius: 0, borderDash: dash || [], tension: 0 };
+  return { label, data: pts(t, data), borderColor: colour, backgroundColor: colour, borderWidth: 2, fill: false,
+           pointRadius: 0, borderDash: dash || [], tension: 0 };
 }
 
-function draw(id, datasets, stacked, ylabel) {
-  const opts = {
+function draw(id, datasets, opts) {
+  const o = opts || {};
+  const options = {
     animation: false, responsive: true, maintainAspectRatio: false, parsing: false, normalized: true,
     interaction: { mode: 'index', intersect: false },
     plugins: {
-      legend: { position: 'bottom', reverse: stacked, labels: { boxWidth: 12, font: { size: 11 } } },
-      tooltip: { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x) } }
+      legend: { position: 'bottom', reverse: !!o.stacked, labels: { boxWidth: 12, boxHeight: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x), label: o.label || (c => c.dataset.label.split(':')[0] + ': ' + fmt(c.parsed.y)) } }
     },
     scales: {
-      x: { type: 'linear', bounds: 'data', min: 0, title: { display: true, text: 'time units' }, grid: { color: '#eee' } },
-      y: { stacked, beginAtZero: true, title: { display: true, text: ylabel }, grid: { color: '#eee' } }
+      x: { type: 'linear', bounds: 'data', min: 0, title: { display: true, text: 'time units' },
+           grid: { color: C('grid') }, border: { color: C('axis') }, ticks: { maxTicksLimit: 6 } },
+      y: { stacked: !!o.stacked, beginAtZero: true, max: o.max, title: { display: true, text: o.y || '' },
+           grid: { color: C('grid') }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: o.ticks } }
     }
   };
-  if (charts[id]) { charts[id].data.datasets = datasets; charts[id].update('none'); return; }
-  charts[id] = new Chart(document.getElementById(id), { type: 'line', data: { datasets }, options: opts });
+  if (charts[id]) { charts[id].data.datasets = datasets; charts[id].options = options; charts[id].update('none'); return; }
+  charts[id] = new Chart(document.getElementById(id), { type: 'line', data: { datasets }, options });
 }
 
 function show(d) {
+  const t = d.t, now = d.now;
   const ago = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 60000));
-  const left = d.status === 'running' && d.secs10 ? Math.round((d.units - d.time) / 10 * d.secs10 / 60) : null;
+  const left = d.status === 'running' && d.secs5 ? Math.round((d.units - d.time) / 5 * d.secs5 / 60) : null;
   document.getElementById('sub').textContent =
     `${fmt(d.nodes)} nodes · time ${fmt(d.time)} of ${fmt(d.units)} · ` +
-    (d.status === 'ended' ? 'ended' : d.status === 'stopped' ? 'stopped' + (d.note ? ': ' + d.note : '') : `running, ${d.secs10 ? d.secs10.toFixed(0) + ' s per 10 time units' : ''}` + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
+    (d.status === 'ended' ? 'ended' : d.status === 'stopped' ? 'stopped' + (d.note ? ': ' + d.note : '') :
+      'running' + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
     ` · updated ${ago === 0 ? 'just now' : ago + ' min ago'}`;
   document.getElementById('prog').style.width = (100 * d.time / d.units).toFixed(1) + '%';
-  document.getElementById('n-copiers').textContent = fmt(d.now.copiers);
-  document.getElementById('n-codes').textContent = fmt(d.now.codes);
-  document.getElementById('n-food').textContent = fmt(d.now.food);
-  document.getElementById('n-exact').textContent = fmt(d.now.exact);
+  document.getElementById('n-creatures').textContent = fmt(now.creatures);
+  document.getElementById('s-creatures').textContent = `creatures; ${fmt(now.copiers)} have made one that ran`;
+  document.getElementById('n-copying').textContent = now.creatures ? (100 * now.copying / now.creatures).toFixed(1) + '%' : '–';
+  document.getElementById('n-codes').textContent = fmt(now.codes);
+  document.getElementById('s-codes').textContent = `codes; ${fmt(now.two)} held by two or more, ${fmt(now.bred)} bred true`;
+  document.getElementById('n-gen').textContent = fmt(now.genMax);
+  document.getElementById('s-gen').textContent = `generations deep at most; ${now.genMean} on average`;
 
-  const t = d.t, b = d.box;
-  const s1 = [];
-  b.fam.forEach((f, k) => s1.push(area(f.label + ': ' + fmt(f.data[f.data.length - 1]), t, f.data, FAM[k], k === 0)));
-  s1.push(area('the other families: ' + fmt(b.otherfam[b.otherfam.length - 1]), t, b.otherfam, '#cfe0f6'));
-  s1.push(area('made by copiers, none of the 8’s lines left: ' + fmt(b.none[b.none.length - 1]), t, b.none, '#a8a8a8'));
-  s1.push(area('material, made by the vents: ' + fmt(b.material[b.material.length - 1]), t, b.material, '#f6c7a8'));
-  draw('c1', s1, true, 'nodes');
+  // what they are doing: shares of all creatures
+  const g = d.doing, kinds = [['copying', 'writing a copy', C('s1')], ['eating', 'eating', C('s2')],
+    ['running', 'only running its lines', C('s3')], ['waiting', 'waiting', C('s4')], ['stopped', 'stopped', C('quiet')]];
+  const tot = t.map((_, j) => kinds.reduce((s, k) => s + g[k[0]][j], 0));
+  draw('c-doing', kinds.map((k, i) => {
+    const share = g[k[0]].map((v, j) => tot[j] ? 100 * v / tot[j] : 0);
+    return area(`${k[1]}: ${lastOf(share).toFixed(0)}%`, t, share, k[2], i === 0, g[k[0]]);
+  }), { stacked: true, max: 100, y: '% of creatures', ticks: v => v + '%',
+        label: c => `${c.dataset.label.split(':')[0]}: ${c.parsed.y.toFixed(1)}% (${fmt(c.raw.n)})` });
 
-  const f = d.food;
-  draw('c2', [
-    line('words of food in the box: ' + fmt(f.words[f.words.length - 1]), t, f.words, '#f47230'),
-    line('words eaten in a time unit: ' + fmt(f.eaten[f.eaten.length - 1]), t, f.eaten, '#257de0'),
-    line('words written onto copies: ' + fmt(f.written[f.written.length - 1]), t, f.written, '#00b894', [5, 4])
-  ], false, 'words');
+  // what is in the box
+  const b = d.box, s1 = [], fc = [C('s1'), C('s2'), C('s3')];
+  b.lines.forEach((l, i) => s1.push(area(`${l.label}: ${fmt(lastOf(l.data))}`, t, l.data, fc[i], i === 0)));
+  s1.push(area(`the other first copiers' lines: ${fmt(lastOf(b.other))}`, t, b.other, C('s7'), false));
+  s1.push(area(`lines begun by material: ${fmt(lastOf(b.fromMaterial))}`, t, b.fromMaterial, C('s5'), false));
+  s1.push(area(`copies left part done: ${fmt(lastOf(b.partDone))}`, t, b.partDone, C('quiet'), false));
+  s1.push(area(`the vents' material: ${fmt(lastOf(b.material))}`, t, b.material, C('faint'), false));
+  draw('c-box', s1, { stacked: true, y: 'nodes' });
 
+  // new creatures
+  const n = d.births, bk = [['same', 'the same as its maker', C('s1')], ['one', '1 word changed', C('s2')],
+    ['few', '2 to 4 words changed', C('s3')], ['many', '5 or more changed', C('s4')], ['shorter', 'shorter', C('s5')], ['longer', 'longer', C('s6')]];
+  draw('c-births', bk.map((k, i) => area(`${k[1]}: ${fmt(n[k[0]].length ? lastOf(n[k[0]]) : 0)}`, n.t, n[k[0]], k[2], i === 0)),
+       { stacked: true, y: 'made in 5 time units' });
+
+  // codes
   const c = d.codes;
-  if (c) {
-    const s3 = c.top.map((s, k) => area(s.label + ': ' + fmt(s.data[s.data.length - 1]), c.t, s.data, CODE[k], k === 0));
-    s3.push(area('all other codes: ' + fmt(c.others[c.others.length - 1]), c.t, c.others, '#d0d0d0', c.top.length === 0));
-    draw('c3', s3, true, 'running copiers');
-    draw('c4', [
-      line('codes: ' + fmt(c.count[c.count.length - 1]), c.t, c.count, '#6a4ce2'),
-      line('copiers alone in their code: ' + fmt(c.alone[c.alone.length - 1]), c.t, c.alone, '#9a9a9a', [5, 4])
-    ], false, 'how many');
-  }
+  draw('c-codes', [line(`codes: ${fmt(lastOf(c.count))}`, t, c.count, C('s7')),
+                   line(`held by two or more: ${fmt(lastOf(c.two))}`, t, c.two, C('s1')),
+                   line(`bred true: ${fmt(lastOf(c.bred))}`, t, c.bred, C('s3'), [5, 4])], { y: 'codes' });
+  const cc = [C('s1'), C('s2'), C('s3'), C('s4'), C('s5'), C('s6')];
+  const s5 = c.top.map((s, i) => area(`${s.label}: ${fmt(lastOf(s.data))} now`, t, s.data, cc[i], i === 0));
+  s5.push(area(`all other codes: ${fmt(lastOf(c.others))} now`, t, c.others, C('faint'), c.top.length === 0));
+  draw('c-top', s5, { stacked: true, y: 'creatures' });
+
+  // how far
+  draw('c-gen', [line(`on average: ${lastOf(d.gen.mean).toFixed(1)}`, t, d.gen.mean, C('s1')),
+                 line(`the deepest: ${fmt(lastOf(d.gen.max))}`, t, d.gen.max, C('s2'), [5, 4])], { y: 'generations' });
+  const w = d.words;
+  draw('c-words', [line(`code length on average: ${lastOf(w.mean).toFixed(1)}`, t, w.mean, C('s1')),
+                   line(`shortest: ${fmt(lastOf(w.min))}`, t, w.min, C('s1'), [2, 3]),
+                   line(`longest: ${fmt(lastOf(w.max))}`, t, w.max, C('s1'), [7, 3]),
+                   line(`changed along a line, on average: ${lastOf(w.drift).toFixed(1)}`, t, w.drift, C('s2'))], { y: 'words' });
+  draw('c-food', [line(`words of food in the box: ${fmt(lastOf(d.food))}`, t, d.food, C('s2'))], { y: 'words' });
+  document.getElementById('food-note').textContent =
+    `Words of food in the box (the vents' material whose first call moves water); ${fmt(now.eaten)} words eaten in the last time unit.`;
 }
 
+async function getJson(name) {
+  const r = await fetch(name + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(name + ': ' + r.status);
+  return r.json();
+}
 async function load() {
   try {
-    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('data.json: ' + r.status);
-    show(await r.json());
+    const s = await getJson('stamp.json');
+    if (stamp && s.updated === stamp.updated && s.status === stamp.status) return;
+    show(await getJson('data.json'));
+    stamp = s;
     document.getElementById('err').textContent = '';
   } catch (e) {
     document.getElementById('err').textContent = 'Could not load the numbers (' + e.message + '); trying again.';

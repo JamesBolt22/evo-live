@@ -31,6 +31,9 @@
   .chart.tall { height: 400px; }
   .chart.short { height: 230px; }
   #err { color: #b3261e; font-size: 13px; margin-top: 8px; }
+  .seg { display: inline-flex; margin: 0 0 6px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px rgba(11, 11, 11, 0.18); }
+  .seg button { font: inherit; font-size: 12.5px; padding: 4px 11px; border: 0; background: var(--surface); color: var(--ink2); cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #ffffff; }
 </style>
 </head>
 <body>
@@ -82,8 +85,11 @@
   </section>
 
   <section class="card">
-    <h2>Which codes are winning?</h2>
-    <p class="note">The six codes the most creatures have now, and how many had each over time.</p>
+    <h2>Every code: growing, shrinking, dying out</h2>
+    <p class="note">One line for each code two or more creatures have had: how many creatures had it, every 5 time
+      units. Its colour is the first copier its line began with. A line breaks when fewer than two have the code, and
+      starts again if it comes back. Tap near a line to see its code; tap a name below to hide that family.</p>
+    <div class="seg"><button id="b-log" class="on">log scale</button><button id="b-lin">plain counts</button></div>
     <div class="chart tall"><canvas id="c-top"></canvas></div>
   </section>
 
@@ -118,7 +124,13 @@ const C = k => css.getPropertyValue('--' + k).trim();
 const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('en-GB');
 const lastOf = a => a[a.length - 1];
 const charts = {};
-let stamp = null;
+let stamp = null, lastData = null, codesLog = true;
+// each first copier's family keeps one colour on every chart: copier N takes the palette's slot N
+const FAM = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], MAT = '#4d4d4d';
+const famColour = f => f >= 0 && f < FAM.length ? C(FAM[f]) : MAT;
+const famName = f => f >= 0 ? `copier ${f + 1}'s line` : 'lines begun by material';
+function fade(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+const nice = v => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9;   // 1, 10, 100, ...
 
 Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 Chart.defaults.color = '#666666';
@@ -135,25 +147,72 @@ function line(label, t, data, colour, dash) {
 
 function draw(id, datasets, opts) {
   const o = opts || {};
+  const tooltip = { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x), label: o.label || (c => c.dataset.label.split(':')[0] + ': ' + fmt(c.parsed.y)) } };
+  if (o.nearest) tooltip.filter = (item, i) => i === 0;
   const options = {
-    animation: false, responsive: true, maintainAspectRatio: false, parsing: false, normalized: true,
-    interaction: { mode: 'index', intersect: false },
+    // o.parse: points not in order of time (lines of many codes in one family), so Chart.js reads and sorts nothing
+    animation: false, responsive: true, maintainAspectRatio: false, parsing: !!o.parse, normalized: !o.parse,
+    interaction: o.nearest ? { mode: 'nearest', intersect: false, axis: 'xy' } : { mode: 'index', intersect: false },
     plugins: {
       legend: { position: 'bottom', reverse: !!o.stacked, labels: { boxWidth: 12, boxHeight: 12, font: { size: 11.5 } } },
-      tooltip: { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x), label: o.label || (c => c.dataset.label.split(':')[0] + ': ' + fmt(c.parsed.y)) } }
+      tooltip
     },
     scales: {
       x: { type: 'linear', bounds: 'data', min: 0, title: { display: true, text: 'time units' },
            grid: { color: C('grid') }, border: { color: C('axis') }, ticks: { maxTicksLimit: 6 } },
-      y: { stacked: !!o.stacked, beginAtZero: true, max: o.max, title: { display: true, text: o.y || '' },
-           grid: { color: C('grid') }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: o.ticks } }
+      y: o.log
+        ? { type: 'logarithmic', min: 1, title: { display: true, text: o.y || '' }, border: { display: false },
+            grid: { color: c => c.tick && nice(c.tick.value) ? C('grid') : 'transparent' },
+            ticks: { autoSkip: false, callback: v => nice(v) ? fmt(v) : '' } }
+        : { stacked: !!o.stacked, beginAtZero: true, max: o.max, title: { display: true, text: o.y || '' },
+            grid: { color: C('grid') }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: o.ticks } }
     }
   };
   if (charts[id]) { charts[id].data.datasets = datasets; charts[id].options = options; charts[id].update('none'); return; }
   charts[id] = new Chart(document.getElementById(id), { type: 'line', data: { datasets }, options });
 }
 
+// every code two or more creatures have had, a line each; a family's lines are one dataset, broken between codes
+function codeWho(r) {
+  const f = r[1], g = r[2];
+  return f >= 0 ? (g === 0 ? `copier ${f + 1}'s own code` : `copier ${f + 1}'s line, generation ${g}`)
+                : `a line begun by material, generation ${g}`;
+}
+function drawCodes(d) {
+  const ca = (d.codes && d.codes.all) || [], t5 = (d.codes && d.codes.t5) || [], fams = new Map();
+  ca.forEach((r, i) => {
+    const f = r[1], a = r[6], n = r[7];
+    let e = fams.get(f);
+    if (!e) fams.set(f, e = { pts: [], codes: 0, now: 0 });
+    e.codes++;
+    if (e.pts.length) e.pts.push({ x: t5[a], y: null });
+    for (let k = 0; k < n.length; k++) e.pts.push({ x: t5[a + k], y: n[k] > 0 ? n[k] : null, c: i });
+    if (a + n.length === t5.length && n[n.length - 1] > 0) e.now++;
+  });
+  const keys = [...fams.keys()].sort((p, q) => (p < 0) - (q < 0) || p - q);
+  const sets = keys.map(f => {
+    const e = fams.get(f), col = famColour(f);
+    return { label: `${famName(f)}: ${fmt(e.codes)} code${e.codes === 1 ? '' : 's'}, ${fmt(e.now)} held by two or more now`, data: e.pts,
+             borderColor: fade(col, 0.6), backgroundColor: col, borderWidth: 1.2, pointRadius: 0, fill: false,
+             spanGaps: false, tension: 0 };
+  });
+  if (charts['c-top'] && charts['c-top'].$log !== codesLog) { charts['c-top'].destroy(); delete charts['c-top']; }
+  draw('c-top', sets, { parse: true, nearest: true, log: codesLog, y: 'creatures with the code',
+    label: c => { const r = ca[c.raw.c]; return r ? [`code ${r[0]}: ${fmt(c.parsed.y)} creatures`, `${codeWho(r)}, ${r[3]} word${r[3] === 1 ? '' : 's'}`,
+      r[4] ? `${fmt(r[4])} copies made, ${fmt(r[5])} the same` : 'no copies made yet'] : ''; } });
+  charts['c-top'].$log = codesLog;
+}
+function setScale(log) {
+  codesLog = log;
+  document.getElementById('b-log').classList.toggle('on', log);
+  document.getElementById('b-lin').classList.toggle('on', !log);
+  if (lastData) drawCodes(lastData);
+}
+document.getElementById('b-log').onclick = () => setScale(true);
+document.getElementById('b-lin').onclick = () => setScale(false);
+
 function show(d) {
+  lastData = d;
   const t = d.t, now = d.now;
   const ago = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 60000));
   const left = d.status === 'running' && d.secs5 ? Math.round((d.units - d.time) / 5 * d.secs5 / 60) : null;
@@ -182,13 +241,15 @@ function show(d) {
   }), { stacked: true, max: 100, y: '% of creatures', ticks: v => v + '%',
         label: c => `${c.dataset.label.split(':')[0]}: ${c.parsed.y.toFixed(1)}% (${fmt(c.raw.n)})` });
 
-  // what is in the box
-  const b = d.box, s1 = [], fc = [C('s1'), C('s2'), C('s3')];
-  b.lines.forEach((l, i) => s1.push(area(`${l.label}: ${fmt(lastOf(l.data))}`, t, l.data, fc[i], i === 0)));
-  s1.push(area(`the other first copiers' lines: ${fmt(lastOf(b.other))}`, t, b.other, C('s7'), false));
-  s1.push(area(`lines begun by material: ${fmt(lastOf(b.fromMaterial))}`, t, b.fromMaterial, C('s5'), false));
+  // what is in the box: each first copier's family in its own colour, then what is not a creature in greys
+  const b = d.box, s1 = [];
+  b.lines.forEach(l => {
+    const f = l.f != null ? l.f : -1;
+    s1.push(area(`${l.f != null ? famName(f) : l.label}: ${fmt(lastOf(l.data))}`, t, l.data, famColour(f), s1.length === 0));
+  });
+  s1.push(area(`lines begun by material: ${fmt(lastOf(b.fromMaterial))}`, t, b.fromMaterial, MAT, s1.length === 0));
   const fm = z(b.foodMade);
-  s1.push(area(`copies with only free lines (food): ${fmt(lastOf(fm))}`, t, fm, C('s4'), false));
+  s1.push(area(`copies with only free lines (food): ${fmt(lastOf(fm))}`, t, fm, '#7f7f7f', false));
   s1.push(area(`copies left part done: ${fmt(lastOf(b.partDone))}`, t, b.partDone, C('quiet'), false));
   s1.push(area(`the vents' material: ${fmt(lastOf(b.material))}`, t, b.material, C('faint'), false));
   draw('c-box', s1, { stacked: true, y: 'nodes' });
@@ -211,10 +272,7 @@ function show(d) {
   draw('c-codes', [line(`codes: ${fmt(lastOf(c.count))}`, t, c.count, C('s7')),
                    line(`held by two or more: ${fmt(lastOf(c.two))}`, t, c.two, C('s1')),
                    line(`bred true: ${fmt(lastOf(c.bred))}`, t, c.bred, C('s3'), [5, 4])], { y: 'codes' });
-  const cc = [C('s1'), C('s2'), C('s3'), C('s4'), C('s5'), C('s6')];
-  const s5 = c.top.map((s, i) => area(`${s.label}: ${fmt(lastOf(s.data))} now`, t, s.data, cc[i], i === 0));
-  s5.push(area(`all other codes: ${fmt(lastOf(c.others))} now`, t, c.others, C('faint'), c.top.length === 0));
-  draw('c-top', s5, { stacked: true, y: 'creatures' });
+  drawCodes(d);
 
   // how far
   draw('c-gen', [line(`on average: ${lastOf(d.gen.mean).toFixed(1)}`, t, d.gen.mean, C('s1')),

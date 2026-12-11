@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live run</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root { --ink: #191919; --ink2: #666; --line: #e7e7e7; --bg: #fff; --tile: #f6f6f4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: var(--ink2); font-size: 13.5px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 6px; }
+  .tile { background: var(--tile); border-radius: 10px; padding: 9px 11px; }
+  .tile b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--ink2); font-size: 12.5px; }
+  h2 { font-size: 15.5px; margin: 22px 0 2px; }
+  .note { color: var(--ink2); font-size: 12.5px; margin: 0 0 6px; }
+  .chart { position: relative; height: 300px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: #257de0; }
+  #err { color: #b3261e; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Live run: the chip world</h1>
+  <div class="sub" id="sub">loading…</div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+  <div class="tiles">
+    <div class="tile"><b id="n-copiers">–</b><span>copiers running</span></div>
+    <div class="tile"><b id="n-codes">–</b><span>codes among them</span></div>
+    <div class="tile"><b id="n-food">–</b><span>words of food in the box</span></div>
+    <div class="tile"><b id="n-exact">–</b><span>exact first copiers</span></div>
+  </div>
+  <div id="err"></div>
+
+  <h2>1 &nbsp;What the box holds, but water</h2>
+  <p class="note">The vent along a quarter of the floor, and the whole box as a vent now and then; wear and copy breaks on.</p>
+  <div class="chart"><canvas id="c1"></canvas></div>
+
+  <h2>2 &nbsp;Food</h2>
+  <p class="note">Words of food in the box (material whose first call moves water); words eaten and written onto copies in each time unit.</p>
+  <div class="chart"><canvas id="c2"></canvas></div>
+
+  <h2>3 &nbsp;Running copiers by their code</h2>
+  <p class="note">The six commonest codes now (words 0–65 its code, 66–73 the lines after it); codes held by one copier are in “all other codes”.</p>
+  <div class="chart"><canvas id="c3"></canvas></div>
+
+  <h2>4 &nbsp;How many codes</h2>
+  <div class="chart"><canvas id="c4"></canvas></div>
+</main>
+<script>
+const FAM = ['#1b4f9c', '#3f86d8', '#8db8ec'];
+const CODE = ['#1b4f9c', '#f47230', '#00b894', '#6a4ce2', '#e0457b', '#d9a400'];
+const charts = {};
+const fmt = n => n == null ? '–' : n.toLocaleString('en-GB');
+
+function xy(t, data) { return data.map((v, k) => ({ x: t[k], y: v })); }
+
+function area(label, t, data, colour, first) {
+  return { label, data: xy(t, data), backgroundColor: colour, borderColor: colour, borderWidth: 0, fill: first ? 'origin' : '-1', pointRadius: 0, tension: 0 };
+}
+function line(label, t, data, colour, dash) {
+  return { label, data: xy(t, data), borderColor: colour, backgroundColor: colour, borderWidth: 2, fill: false, pointRadius: 0, borderDash: dash || [], tension: 0 };
+}
+
+function draw(id, datasets, stacked, ylabel) {
+  const opts = {
+    animation: false, responsive: true, maintainAspectRatio: false, parsing: false, normalized: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'bottom', reverse: stacked, labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x) } }
+    },
+    scales: {
+      x: { type: 'linear', title: { display: true, text: 'time units' }, grid: { color: '#eee' } },
+      y: { stacked, beginAtZero: true, title: { display: true, text: ylabel }, grid: { color: '#eee' } }
+    }
+  };
+  if (charts[id]) { charts[id].data.datasets = datasets; charts[id].update('none'); return; }
+  charts[id] = new Chart(document.getElementById(id), { type: 'line', data: { datasets }, options: opts });
+}
+
+function show(d) {
+  const ago = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 60000));
+  const left = d.status === 'running' && d.secs10 ? Math.round((d.units - d.time) / 10 * d.secs10 / 60) : null;
+  document.getElementById('sub').textContent =
+    `${fmt(d.nodes)} nodes · time ${fmt(d.time)} of ${fmt(d.units)} · ` +
+    (d.status === 'ended' ? 'ended' : `running, ${d.secs10 ? d.secs10.toFixed(0) + ' s per 10 time units' : ''}` + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
+    ` · updated ${ago === 0 ? 'just now' : ago + ' min ago'}`;
+  document.getElementById('prog').style.width = (100 * d.time / d.units).toFixed(1) + '%';
+  document.getElementById('n-copiers').textContent = fmt(d.now.copiers);
+  document.getElementById('n-codes').textContent = fmt(d.now.codes);
+  document.getElementById('n-food').textContent = fmt(d.now.food);
+  document.getElementById('n-exact').textContent = fmt(d.now.exact);
+
+  const t = d.t, b = d.box;
+  const s1 = [];
+  b.fam.forEach((f, k) => s1.push(area(f.label + ': ' + fmt(f.data[f.data.length - 1]), t, f.data, FAM[k], k === 0)));
+  s1.push(area('the other families: ' + fmt(b.otherfam[b.otherfam.length - 1]), t, b.otherfam, '#cfe0f6'));
+  s1.push(area('made by copiers, none of the 8’s lines left: ' + fmt(b.none[b.none.length - 1]), t, b.none, '#a8a8a8'));
+  s1.push(area('material, made by the vents: ' + fmt(b.material[b.material.length - 1]), t, b.material, '#f6c7a8'));
+  draw('c1', s1, true, 'nodes');
+
+  const f = d.food;
+  draw('c2', [
+    line('words of food in the box: ' + fmt(f.words[f.words.length - 1]), t, f.words, '#f47230'),
+    line('words eaten in a time unit: ' + fmt(f.eaten[f.eaten.length - 1]), t, f.eaten, '#257de0'),
+    line('words written onto copies: ' + fmt(f.written[f.written.length - 1]), t, f.written, '#00b894', [5, 4])
+  ], false, 'words');
+
+  const c = d.codes;
+  if (c) {
+    const s3 = c.top.map((s, k) => area(s.label + ': ' + fmt(s.data[s.data.length - 1]), c.t, s.data, CODE[k], k === 0));
+    s3.push(area('all other codes: ' + fmt(c.others[c.others.length - 1]), c.t, c.others, '#d0d0d0', c.top.length === 0));
+    draw('c3', s3, true, 'running copiers');
+    draw('c4', [
+      line('codes: ' + fmt(c.count[c.count.length - 1]), c.t, c.count, '#6a4ce2'),
+      line('copiers alone in their code: ' + fmt(c.alone[c.alone.length - 1]), c.t, c.alone, '#9a9a9a', [5, 4])
+    ], false, 'how many');
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('data.json: ' + r.status);
+    show(await r.json());
+    document.getElementById('err').textContent = '';
+  } catch (e) {
+    document.getElementById('err').textContent = 'Could not load the numbers (' + e.message + '); trying again.';
+  }
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

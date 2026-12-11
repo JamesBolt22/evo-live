@@ -14,12 +14,26 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.again.outputs.page_url || steps.last.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # GitHub sometimes cannot find the bundle just uploaded ("No artifacts named github-pages were found"),
+      # about 1 run in 16; wait and try again before calling the run failed
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+      - id: again
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.again.outcome == 'failure'
+        run: sleep 40
+      - id: last
+        if: steps.again.outcome == 'failure'
         uses: actions/deploy-pages@v4

@@ -18,7 +18,9 @@
   .tile span { color: var(--ink2); font-size: 12.5px; }
   h2 { font-size: 15.5px; margin: 22px 0 2px; }
   .note { color: var(--ink2); font-size: 12.5px; margin: 0 0 6px; }
-  .chart { position: relative; height: 300px; }
+  .chart { position: relative; height: 320px; }
+  .chart.tall { height: 470px; }
+  .chart.mid { height: 400px; }
   .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
   .bar i { display: block; height: 100%; background: #257de0; }
   #err { color: #b3261e; font-size: 13px; }
@@ -39,7 +41,7 @@
 
   <h2>1 &nbsp;What the box holds, but water</h2>
   <p class="note">The vent along a quarter of the floor, and the whole box as a vent now and then; wear and copy breaks on.</p>
-  <div class="chart"><canvas id="c1"></canvas></div>
+  <div class="chart mid"><canvas id="c1"></canvas></div>
 
   <h2>2 &nbsp;Food</h2>
   <p class="note">Words of food in the box (material whose first call moves water); words eaten and written onto copies in each time unit.</p>
@@ -47,7 +49,7 @@
 
   <h2>3 &nbsp;Running copiers by their code</h2>
   <p class="note">The six commonest codes now (words 0–65 its code, 66–73 the lines after it); codes held by one copier are in “all other codes”.</p>
-  <div class="chart"><canvas id="c3"></canvas></div>
+  <div class="chart tall"><canvas id="c3"></canvas></div>
 
   <h2>4 &nbsp;How many codes</h2>
   <div class="chart"><canvas id="c4"></canvas></div>
@@ -76,7 +78,7 @@ function draw(id, datasets, stacked, ylabel) {
       tooltip: { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x) } }
     },
     scales: {
-      x: { type: 'linear', title: { display: true, text: 'time units' }, grid: { color: '#eee' } },
+      x: { type: 'linear', bounds: 'data', min: 0, title: { display: true, text: 'time units' }, grid: { color: '#eee' } },
       y: { stacked, beginAtZero: true, title: { display: true, text: ylabel }, grid: { color: '#eee' } }
     }
   };

@@ -39,6 +39,8 @@
   .runs .who { color: var(--ink2); }
   .runs code { font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
   .runs .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .runs .chg { margin: 5px 0 2px 12px; }
+  .runs .lab { color: var(--ink2); }
 </style>
 </head>
 <body>
@@ -108,6 +110,9 @@
     <div class="chart short"><canvas id="c-runs"></canvas></div>
     <p class="note" id="runs-note" style="margin-top: 10px">The codes with the most creatures, and what each runs
       differently from where its line began.</p>
+    <p class="note">Each changed line is given in words exactly as the chip reads it, as it was and as it is now. In
+      grey, my labels: what that line and its boxes do in the copier as I wrote it. Nothing in the code says so, and a
+      label holds only while a code still uses that line and those boxes the same way.</p>
     <div class="runs" id="t-runs"></div>
   </section>
 
@@ -275,7 +280,15 @@ function drawChanges(d) {
     else {
       what.textContent = (n ? `runs ${n === 1 ? 'a change' : n + ' changes'} from ${from}` : `runs past where ${from} ended`) +
         (e.other ? ` (and ${e.other} word${s(e.other)} it never runs changed)` : '') + ':';
-      for (const [k, was, now] of e.run) add(add(what, ''), `word ${k}: ${was} → ${now}`, 'code');
+      for (const x of e.run) {
+        const r = Array.isArray(x) ? { k: x[0], wasWords: x[1], nowWords: x[2] } : x, c = add(what, '');
+        c.className = 'chg';
+        add(c, `word ${r.k}`, 'b');
+        if (r.label) add(c, `in the copier: ${r.label}`).className = 'lab';
+        add(c, `was: ${r.wasWords}`);
+        add(c, `now: ${r.nowWords}`);
+        if (r.boxes && r.boxes.length) add(c, 'its boxes, in the copier: ' + r.boxes.map(b => `${b[0]}, ${b[1]}`).join('; ')).className = 'lab';
+      }
       if (e.runMore) add(what, `and ${e.runMore} more`);
       if (e.gained) add(what, `${e.gained} word${s(e.gained)} it runs past where ${from} ended`);
     }

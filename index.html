@@ -69,7 +69,7 @@
     <p class="note">Every node that is not water, where it is now. Creatures are the big dots, in their line's colour,
       with a dark ring on those writing a copy; food, the dead and unfinished copies are the small grey dots. The shaded
       strip is the floor vent. Tap a dot to see what it is.</p>
-    <div class="seg"><button id="b-side" class="on">from the side</button><button id="b-above">from above</button></div>
+    <div class="seg"><button id="b-above" class="on">from above</button><button id="b-side">from the side</button></div>
     <canvas class="box" id="c-map"></canvas>
     <div id="map-pick"></div>
     <div class="key" id="map-key"></div>
@@ -199,7 +199,7 @@ const C = k => css.getPropertyValue('--' + k).trim();
 const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('en-GB');
 const lastOf = a => a[a.length - 1];
 const charts = {};
-let stamp = null, lastData = null, codesLog = true, mapView = 'side';
+let stamp = null, lastData = null, codesLog = true, mapView = 'above';
 // each first copier's family keeps one colour on every chart: copier N takes the palette's slot N
 const FAM = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], MAT = '#4d4d4d';
 const famColour = f => f >= 0 && f < FAM.length ? C(FAM[f]) : MAT;

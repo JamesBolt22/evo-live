@@ -57,31 +57,42 @@
   <div id="err"></div>
 
   <section class="card">
+    <h2>The rules now</h2>
+    <p class="note">Time is the only energy (14 Dec). Every node runs a line of its code a tick; water's line only warms
+      it. A node asleep gives its line to an awake node holding it, so a creature runs one more line a tick for each
+      piece of food it holds (15 Dec). No call uses up a word: every call costs only its time. The vents remake
+      whatever they reach, creatures too.</p>
+  </section>
+
+  <section class="card">
     <h2>What are the creatures doing?</h2>
-    <p class="note">The share of all creatures doing each thing in the last time unit. A creature is a first copier, or
-      anything a copier made that has run and whose code holds a line that costs food: looking, letting go, reading,
-      writing or sending. Made things with only free lines (moving, joining, eating, waiting) are food, not creatures.</p>
+    <p class="note">The share of all creatures doing each thing in the last time unit: writing a copy; else eating; else
+      only running its lines (hunting, or broken); else waiting, asleep. A creature is a first copier, or a copy whose
+      code can write, once a value has woken it (its maker's go). A copy that cannot write is food; one never woken is
+      counted apart.</p>
     <div class="chart"><canvas id="c-doing"></canvas></div>
   </section>
 
   <section class="card">
     <h2>Are creatures dying?</h2>
-    <p class="note">Creatures made and creatures gone in each 5 time units. A creature dies when no line is left in it (as
-      when it has eaten itself, paying with its own words for want of food) or when a vent remakes it while it sleeps.</p>
+    <p class="note">Creatures made and creatures gone in each 5 time units. A creature dies when a vent remakes it (the
+      floor vent, or now and then the whole box acting as a vent), when no line is left in it, or when wear or bites
+      leave its code unable to write.</p>
     <div class="chart short"><canvas id="c-deaths"></canvas></div>
   </section>
 
   <section class="card">
     <h2>What is in the box?</h2>
-    <p class="note">Creatures by the first copier their line began with; copies that ran with only free lines (food); copies
-      that never ran (left part done); and the vents' material. Water is left out.</p>
+    <p class="note">Creatures by the first copier their line began with; copies that cannot write (food); copies being
+      made or left part done; copies never woken (let go, or drifted off, before their maker's go); and the vents'
+      material. Water is left out.</p>
     <div class="chart tall"><canvas id="c-box"></canvas></div>
   </section>
 
   <section class="card">
     <h2>Are new creatures the same as their maker?</h2>
-    <p class="note">Creatures made in each 5 time units, by how their code (their words when they first ran) compares with
-      their maker's; and copies that came out with only free lines, which are food.</p>
+    <p class="note">Creatures made in each 5 time units, by how their code (their words when they were woken) compares
+      with their maker's; copies that came out unable to write, which are food; and copies never woken.</p>
     <div class="chart"><canvas id="c-births"></canvas></div>
   </section>
 
@@ -104,15 +115,13 @@
   <section class="card">
     <h2>What do the codes run differently?</h2>
     <p class="note">Every 100 time units, the creatures by how their code compares with the code their line began with
-      (its first copier's, or the oldest saved in its line). A word no line can reach is never run, as the handful after
-      the copier's last jump: a change there changes nothing a creature does. Only a change in a word it can run can.
+      (its first copier's, or the oldest saved in its line). A word no line can reach is never run, as any after a
+      code's last jump: a change there changes nothing a creature does. Only a change in a word it can run can.
       Which words can run is read from the words, by the chip's own rules.</p>
     <div class="chart short"><canvas id="c-runs"></canvas></div>
     <p class="note" id="runs-note" style="margin-top: 10px">The codes with the most creatures, and what each runs
       differently from where its line began.</p>
-    <p class="note">Each changed line is given in words exactly as the chip reads it, as it was and as it is now. In
-      grey, my labels: what that line and its boxes do in the copier as I wrote it. Nothing in the code says so, and a
-      label holds only while a code still uses that line and those boxes the same way.</p>
+    <p class="note">Each changed line is given in words exactly as the chip reads it, as it was and as it is now.</p>
     <div class="runs" id="t-runs"></div>
   </section>
 
@@ -130,15 +139,15 @@
 
   <section class="card">
     <h2>Food</h2>
-    <p class="note" id="food-note">Words of food in the box (the vents' material whose first call moves water).</p>
+    <p class="note" id="food-note">Words of food in the box: the vents' material, which pulls and joins what is near it
+      once, then sleeps.</p>
     <div class="chart short"><canvas id="c-food"></canvas></div>
   </section>
 
   <section class="card">
     <h2>Where does the food go?</h2>
-    <p class="note">Words eaten in each time unit, and words spent on the calls that cost: a word a call, from what a
-      creature ate, or from its own code when it has nothing else. A write onto another's end puts its word there, as
-      the word written, so it is not counted as spent.</p>
+    <p class="note">Words eaten in each time unit, and words written onto copies: a write onto another's end moves the
+      writer's last word there, so copies are built from what was eaten. No call uses up a word.</p>
     <div class="chart short"><canvas id="c-spent"></canvas></div>
   </section>
 </main>
@@ -319,7 +328,7 @@ function show(d) {
     ` · updated ${ago === 0 ? 'just now' : ago + ' min ago'}`;
   document.getElementById('prog').style.width = (100 * d.time / d.units).toFixed(1) + '%';
   document.getElementById('n-creatures').textContent = fmt(now.creatures);
-  document.getElementById('s-creatures').textContent = `creatures; ${fmt(now.copiers)} have made one that ran`;
+  document.getElementById('s-creatures').textContent = `creatures; ${fmt(now.copiers)} have made one`;
   document.getElementById('n-copying').textContent = now.creatures ? (100 * now.copying / now.creatures).toFixed(1) + '%' : '–';
   document.getElementById('n-codes').textContent = fmt(now.codes);
   document.getElementById('s-codes').textContent = `codes; ${fmt(now.two)} held by two or more, ${fmt(now.bred)} bred true`;
@@ -329,7 +338,7 @@ function show(d) {
 
   // what they are doing: shares of all creatures
   const g = d.doing, kinds = [['copying', 'writing a copy', C('s1')], ['eating', 'eating', C('s2')],
-    ['running', 'only running its lines', C('s3')], ['waiting', 'waiting', C('s4')], ['stopped', 'stopped', C('quiet')]];
+    ['running', 'only running its lines', C('s3')], ['waiting', 'waiting, asleep', C('s4')], ['stopped', 'stopped', C('quiet')]];
   const tot = t.map((_, j) => kinds.reduce((s, k) => s + g[k[0]][j], 0));
   draw('c-doing', kinds.map((k, i) => {
     const share = g[k[0]].map((v, j) => tot[j] ? 100 * v / tot[j] : 0);
@@ -344,16 +353,17 @@ function show(d) {
     s1.push(area(`${l.f != null ? famName(f) : l.label}: ${fmt(lastOf(l.data))}`, t, l.data, famColour(f), s1.length === 0));
   });
   s1.push(area(`lines begun by material: ${fmt(lastOf(b.fromMaterial))}`, t, b.fromMaterial, MAT, s1.length === 0));
-  const fm = z(b.foodMade);
-  s1.push(area(`copies with only free lines (food): ${fmt(lastOf(fm))}`, t, fm, '#7f7f7f', false));
-  s1.push(area(`copies left part done: ${fmt(lastOf(b.partDone))}`, t, b.partDone, C('quiet'), false));
+  const fm = z(b.foodMade), nw = z(b.asleep);
+  s1.push(area(`copies that cannot write (food): ${fmt(lastOf(fm))}`, t, fm, '#7f7f7f', false));
+  s1.push(area(`copies being made or left part done: ${fmt(lastOf(b.partDone))}`, t, b.partDone, C('quiet'), false));
+  s1.push(area(`copies never woken: ${fmt(lastOf(nw))}`, t, nw, '#c4c4c4', false));
   s1.push(area(`the vents' material: ${fmt(lastOf(b.material))}`, t, b.material, C('faint'), false));
   draw('c-box', s1, { stacked: true, y: 'nodes' });
 
   // new creatures, and copies that came out food
   const n = d.births, bk = [['same', 'the same as its maker', C('s1')], ['one', '1 word changed', C('s2')],
     ['few', '2 to 4 words changed', C('s3')], ['many', '5 or more changed', C('s4')], ['shorter', 'shorter', C('s5')], ['longer', 'longer', C('s6')],
-    ['food', 'came out food (only free lines)', C('quiet')]];
+    ['food', 'came out food (cannot write)', C('quiet')], ['asleep', 'never woken', '#c4c4c4']];
   draw('c-births', bk.filter(k => n[k[0]]).map((k, i) => area(`${k[1]}: ${fmt(n[k[0]].length ? lastOf(n[k[0]]) : 0)}`, n.t, n[k[0]], k[2], i === 0)),
        { stacked: true, y: 'made in 5 time units' });
 
@@ -381,10 +391,10 @@ function show(d) {
                    line(`changed along a line, on average: ${lastOf(w.drift).toFixed(1)}`, t, w.drift, C('s2'))], { y: 'words' });
   draw('c-food', [line(`words of food in the box: ${fmt(lastOf(d.food))}`, t, d.food, C('s2'))], { y: 'words' });
   document.getElementById('food-note').textContent =
-    `Words of food in the box (the vents' material whose first call moves water); ${fmt(now.eaten)} words eaten in the last time unit.`;
-  const ea = z(d.eaten), sp = z(d.spent);
+    `Words of food in the box: the vents' material, which pulls and joins what is near it once, then sleeps; ${fmt(now.eaten)} words eaten in the last time unit.`;
+  const ea = z(d.eaten), bu = z(d.built);
   draw('c-spent', [line(`eaten: ${fmt(lastOf(ea))}`, t, ea, C('s2')),
-                   line(`spent on calls that cost: ${fmt(lastOf(sp))}`, t, sp, C('s8'))], { y: 'words a time unit' });
+                   line(`written onto copies: ${fmt(lastOf(bu))}`, t, bu, C('s1'))], { y: 'words a time unit' });
 }
 
 async function getJson(name) {
@@ -404,7 +414,7 @@ async function load() {
   }
 }
 load();
-setInterval(load, 30000);
+setInterval(load, 15000);
 </script>
 </body>
 </html>

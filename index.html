@@ -41,6 +41,12 @@
   .runs .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
   .runs .chg { margin: 5px 0 2px 12px; }
   .runs .lab { color: var(--ink2); }
+  canvas.box { display: block; width: 100%; border-radius: 8px; background: #eef3f6; box-shadow: inset 0 0 0 1px rgba(11, 11, 11, 0.08); touch-action: manipulation; }
+  .key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12px; color: var(--ink2); margin: 6px 0 2px; }
+  .key span { white-space: nowrap; }
+  .key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .key i.sq { border-radius: 2px; }
+  #map-pick { font-size: 12.5px; min-height: 1.4em; margin-top: 5px; }
 </style>
 </head>
 <body>
@@ -53,40 +59,76 @@
     <div class="tile"><b id="n-copying">–</b><span>of them writing a copy right now</span></div>
     <div class="tile"><b id="n-died">–</b><span id="s-died">died in the last 5 time units</span></div>
     <div class="tile"><b id="n-codes">–</b><span id="s-codes">codes</span></div>
+    <div class="tile"><b id="n-gen">–</b><span id="s-gen">generations along the deepest line</span></div>
+    <div class="tile"><b id="n-food">–</b><span id="s-food">words of food</span></div>
   </div>
   <div id="err"></div>
 
   <section class="card">
+    <h2>The box, live</h2>
+    <p class="note">Every node that is not water, where it is now. Creatures are the big dots, in their line's colour,
+      with a dark ring on those writing a copy; food, the dead and unfinished copies are the small grey dots. The shaded
+      strip is the floor vent. Tap a dot to see what it is.</p>
+    <div class="seg"><button id="b-side" class="on">from the side</button><button id="b-above">from above</button></div>
+    <canvas class="box" id="c-map"></canvas>
+    <div id="map-pick"></div>
+    <div class="key" id="map-key"></div>
+  </section>
+
+  <section class="card">
     <h2>The rules now</h2>
-    <p class="note">Time is the only energy (14 Dec). Every node runs a line of its code a tick; water's line only warms
-      it. A node asleep gives its line to an awake node holding it, so a creature runs one more line a tick for each
-      piece of food it holds (15 Dec). No call uses up a word: every call costs only its time. The vents remake
-      whatever they reach, creatures too.</p>
+    <p class="note">Words are the matter: no rule makes or destroys one, they only move, so the box always holds the
+      same <span id="rules-words">number of</span> words. Time is the only energy: every node runs a line of its code a
+      tick, and a node asleep gives its line to an awake node holding it, so a creature runs one more line a tick for
+      each piece of food it holds. The box starts with food spread through it. Now and then rot breaks a body, living or
+      dead, in two, and the piece that breaks off becomes food where it lies. The floor vent rewrites whatever sits on
+      it into food, creatures too. Wear flips a bit now and then, and a copy can come out changed: that is all the
+      variation there is.</p>
   </section>
 
   <section class="card">
     <h2>What are the creatures doing?</h2>
     <p class="note">The share of all creatures doing each thing in the last time unit: writing a copy; else eating; else
       only running its lines (hunting, or broken); else waiting, asleep. A creature is a first copier, or a copy whose
-      code can write, once a value has woken it (its maker's go). A copy that cannot write is food; one never woken is
-      counted apart.</p>
+      code can write, once a value has woken it (its maker's go). A copy that cannot write is counted with the dead; one
+      never woken is counted apart.</p>
     <div class="chart"><canvas id="c-doing"></canvas></div>
   </section>
 
   <section class="card">
     <h2>Are creatures dying?</h2>
-    <p class="note">Creatures made and creatures gone in each 5 time units. A creature dies when a vent remakes it (the
-      floor vent, or now and then the whole box acting as a vent), when no line is left in it, or when wear or bites
-      leave its code unable to write.</p>
+    <p class="note">Creatures made and creatures gone in each 5 time units. A creature has died once its code can no
+      longer write: worn, bitten, broken by rot, rewritten by the vent, or eaten to nothing.</p>
     <div class="chart short"><canvas id="c-deaths"></canvas></div>
   </section>
 
   <section class="card">
+    <h2>What killed them?</h2>
+    <p class="note">The creatures that died in each 5 time units, by the last thing that changed their words: a bite,
+      the vent rewriting them, a rot break, wear (a flipped bit), their own write, or being eaten to nothing.</p>
+    <div class="chart short"><canvas id="c-killed"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>What do the bites land on?</h2>
+    <p class="note">Every bite in each 5 time units, by what it took a word from. A hunter catches whatever fits the
+      name it hunts, food or creature; the first copiers let go of their own kind.</p>
+    <div class="chart short"><canvas id="c-bitten"></canvas></div>
+  </section>
+
+  <section class="card">
     <h2>What is in the box?</h2>
-    <p class="note">Creatures by the first copier their line began with; copies that cannot write (food); copies being
-      made or left part done; copies never woken (let go, or drifted off, before their maker's go); and the vents'
-      material. Water is left out.</p>
+    <p class="note">Creatures by the first copier their line began with; the made that cannot write (the dead, and
+      copies that came out unable to write); copies being made or left part done; copies never woken (let go, or
+      drifted off, before their maker's go); and food. Water is left out.</p>
     <div class="chart tall"><canvas id="c-box"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Where are the words?</h2>
+    <p class="note" id="matter-note">Every word in the box, by what holds it. No word is ever made or destroyed, so they
+      always add up to the same total.</p>
+    <div class="chart tall"><canvas id="c-matter"></canvas></div>
   </section>
 
   <section class="card">
@@ -139,8 +181,8 @@
 
   <section class="card">
     <h2>Food</h2>
-    <p class="note" id="food-note">Words of food in the box: the vents' material, which pulls and joins what is near it
-      once, then sleeps.</p>
+    <p class="note" id="food-note">Words of food in the box: what it started with, and the pieces rot and the vent
+      make.</p>
     <div class="chart short"><canvas id="c-food"></canvas></div>
   </section>
 
@@ -157,7 +199,7 @@ const C = k => css.getPropertyValue('--' + k).trim();
 const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('en-GB');
 const lastOf = a => a[a.length - 1];
 const charts = {};
-let stamp = null, lastData = null, codesLog = true;
+let stamp = null, lastData = null, codesLog = true, mapView = 'side';
 // each first copier's family keeps one colour on every chart: copier N takes the palette's slot N
 const FAM = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], MAT = '#4d4d4d';
 const famColour = f => f >= 0 && f < FAM.length ? C(FAM[f]) : MAT;
@@ -312,6 +354,102 @@ function drawChanges(d) {
   }
 }
 
+// the box, live (15 Dec, James: "any graphs that you think would be cool to look at, make it fun for me to watch"):
+// every node that is not water where it was at the run's last picture, from the side (across and up) or from above
+// (across and along); creatures big, in their line's colour, a dark ring on those writing a copy
+const KINDS = { 1: ['food', '#bfc5c0', 1.2], 2: ['a copy being made', '#9b9b9b', 1.5],
+                3: ['made but cannot write (the dead)', '#6e6e6e', 1.6], 4: ['a copy never woken', '#b2b2b2', 1.4] };
+const DOING = ['', 'writing a copy', 'eating', 'running its lines', 'waiting, asleep', 'stopped'];
+const VENT = 'rgba(120, 90, 60, 0.16)';
+let mapPts = null, resizing = null;
+function drawMap(d) {
+  const m = d && d.map, cv = document.getElementById('c-map'), pick = document.getElementById('map-pick');
+  if (!m || !m.b64) { pick.textContent = 'The picture comes with the next numbers.'; return; }
+  const side = mapView === 'side', W = cv.clientWidth || 340;
+  const H = Math.max(90, Math.round(W * (side ? m.lz / m.lx : m.ly / m.lx)));
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  // the floor vent: across from its start to its end, a grain up from the floor (from above, the strip it lies under)
+  const vx0 = m.vent[0] / m.lx * W, vx1 = m.vent[1] / m.lx * W;
+  g.fillStyle = VENT;
+  if (side) { const vh = m.vent[2] / m.lz * H; g.fillRect(vx0, H - vh, vx1 - vx0, vh); } else g.fillRect(vx0, 0, vx1 - vx0, H);
+  const s = atob(m.b64), n = s.length >> 2;
+  const px = new Float32Array(n), py = new Float32Array(n), kd = new Uint8Array(n);
+  for (let j = 0; j < n; j++) {
+    const x = s.charCodeAt(4 * j), y = s.charCodeAt(4 * j + 1), z = s.charCodeAt(4 * j + 2);
+    kd[j] = s.charCodeAt(4 * j + 3);
+    px[j] = (x + 0.5) / 256 * W;
+    py[j] = side ? H - (z + 0.5) / 256 * H : (y + 0.5) / 256 * H;
+  }
+  const count = { 1: 0, 2: 0, 3: 0, 4: 0 }, fams = new Map();
+  let copying = 0, alive = 0;
+  for (const k of [1, 4, 2, 3]) {                  // the small dots first, the dead last of them
+    g.fillStyle = KINDS[k][1];
+    const r = KINDS[k][2];
+    for (let j = 0; j < n; j++) if (kd[j] === k) { g.fillRect(px[j] - r, py[j] - r, 2 * r, 2 * r); count[k]++; }
+  }
+  for (let j = 0; j < n; j++) {                    // then the creatures over them
+    if (kd[j] < 16) continue;
+    const f = (kd[j] - 16) >> 3, doing = (kd[j] - 16) & 7;
+    alive++; fams.set(f, (fams.get(f) || 0) + 1);
+    g.beginPath(); g.arc(px[j], py[j], 2.8, 0, 2 * Math.PI);
+    g.fillStyle = famColour(f < FAM.length ? f : -1); g.fill();
+    if (doing === 1) { copying++; g.lineWidth = 1.3; g.strokeStyle = '#191919'; g.stroke(); }
+  }
+  mapPts = { px, py, kd, n, time: m.time };
+  pick.textContent = `At time ${fmt(m.time)}: ${fmt(alive)} creatures, ${fmt(copying)} of them writing a copy. Tap a dot to see what it is.`;
+  const key = document.getElementById('map-key');
+  key.textContent = '';
+  const item = (col, text, sq) => { const e = document.createElement('span'), i = document.createElement('i'); i.style.background = col; if (sq) i.className = 'sq'; e.append(i, text); key.append(e); };
+  [...fams.keys()].sort((a, b) => a - b).forEach(f => item(famColour(f < FAM.length ? f : -1), `${f < FAM.length ? famName(f) : 'lines begun by material'}: ${fmt(fams.get(f))}`));
+  item(KINDS[1][1], `food: ${fmt(count[1])}`);
+  item(KINDS[3][1], `the dead: ${fmt(count[3])}`);
+  item(KINDS[2][1], `copies being made: ${fmt(count[2])}`);
+  item(KINDS[4][1], `copies never woken: ${fmt(count[4])}`);
+  item(VENT.replace('0.16', '0.45'), 'the floor vent', true);
+}
+document.getElementById('c-map').addEventListener('click', e => {
+  const p = mapPts;
+  if (!p || !p.n) return;
+  const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+  let best = -1, bd = 16 * 16;
+  for (let j = 0; j < p.n; j++) {
+    const dx = p.px[j] - x, dy = p.py[j] - y, dd = (dx * dx + dy * dy) * (p.kd[j] >= 16 ? 0.4 : 1);
+    if (dd < bd) { bd = dd; best = j; }
+  }
+  if (best < 0) return;
+  const k = p.kd[best];
+  document.getElementById('map-pick').textContent = k >= 16
+    ? `A creature of ${(k - 16) >> 3 < FAM.length ? famName((k - 16) >> 3) : 'a line begun by material'}, ${DOING[(k - 16) & 7] || 'counted'} (time ${fmt(p.time)}).`
+    : `${KINDS[k] ? KINDS[k][0] : 'something'} (time ${fmt(p.time)}).`.replace(/^./, c => c.toUpperCase());
+});
+function setView(v) {
+  mapView = v;
+  document.getElementById('b-side').classList.toggle('on', v === 'side');
+  document.getElementById('b-above').classList.toggle('on', v === 'above');
+  if (lastData) drawMap(lastData);
+}
+document.getElementById('b-side').onclick = () => setView('side');
+document.getElementById('b-above').onclick = () => setView('above');
+window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => lastData && drawMap(lastData), 150); });
+
+// the line under the title: how far the run is, and how long ago its numbers came (counted each look, every 10 s)
+function subLine() {
+  const d = lastData;
+  if (!d) return;
+  const secs = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 1000));
+  const ago = secs < 90 ? `${secs} s ago` : `${Math.round(secs / 60)} min ago`;
+  const left = d.status === 'running' && d.secs5 ? Math.round((d.units - d.time) / 5 * d.secs5 / 60) : null;
+  document.getElementById('sub').textContent =
+    `${fmt(d.nodes)} nodes · time ${fmt(d.time)} of ${fmt(d.units)} · ` +
+    (d.status === 'ended' ? 'ended' : d.status === 'stopped' ? 'stopped' + (d.note ? ': ' + d.note : '') :
+      'running' + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
+    ` · updated ${ago}`;
+}
+
 document.getElementById('b-log').onclick = () => setScale(true);
 document.getElementById('b-lin').onclick = () => setScale(false);
 
@@ -319,13 +457,7 @@ function show(d) {
   lastData = d;
   FAMWHO = d.famWho || null;
   const t = d.t, now = d.now;
-  const ago = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 60000));
-  const left = d.status === 'running' && d.secs5 ? Math.round((d.units - d.time) / 5 * d.secs5 / 60) : null;
-  document.getElementById('sub').textContent =
-    `${fmt(d.nodes)} nodes · time ${fmt(d.time)} of ${fmt(d.units)} · ` +
-    (d.status === 'ended' ? 'ended' : d.status === 'stopped' ? 'stopped' + (d.note ? ': ' + d.note : '') :
-      'running' + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
-    ` · updated ${ago === 0 ? 'just now' : ago + ' min ago'}`;
+  subLine();
   document.getElementById('prog').style.width = (100 * d.time / d.units).toFixed(1) + '%';
   document.getElementById('n-creatures').textContent = fmt(now.creatures);
   document.getElementById('s-creatures').textContent = `creatures; ${fmt(now.copiers)} have made one`;
@@ -334,6 +466,12 @@ function show(d) {
   document.getElementById('s-codes').textContent = `codes; ${fmt(now.two)} held by two or more, ${fmt(now.bred)} bred true`;
   document.getElementById('n-died').textContent = fmt(now.died5);
   document.getElementById('s-died').textContent = `died in the last 5 time units; ${fmt(now.made5)} made`;
+  document.getElementById('n-gen').textContent = fmt(now.genMax);
+  document.getElementById('s-gen').textContent = `generations along the deepest line; ${now.genMean} on average`;
+  document.getElementById('n-food').textContent = fmt(now.food);
+  document.getElementById('s-food').textContent = now.eating != null ? `words of food; ${fmt(now.eating)} creatures eating` : 'words of food';
+  if (now.words) document.getElementById('rules-words').textContent = fmt(now.words);
+  drawMap(d);
   const z = a => a || t.map(() => 0);
 
   // what they are doing: shares of all creatures
@@ -354,11 +492,24 @@ function show(d) {
   });
   s1.push(area(`lines begun by material: ${fmt(lastOf(b.fromMaterial))}`, t, b.fromMaterial, MAT, s1.length === 0));
   const fm = z(b.foodMade), nw = z(b.asleep);
-  s1.push(area(`copies that cannot write (food): ${fmt(lastOf(fm))}`, t, fm, '#7f7f7f', false));
+  s1.push(area(`made but cannot write (the dead): ${fmt(lastOf(fm))}`, t, fm, '#7f7f7f', false));
   s1.push(area(`copies being made or left part done: ${fmt(lastOf(b.partDone))}`, t, b.partDone, C('quiet'), false));
   s1.push(area(`copies never woken: ${fmt(lastOf(nw))}`, t, nw, '#c4c4c4', false));
-  s1.push(area(`the vents' material: ${fmt(lastOf(b.material))}`, t, b.material, C('faint'), false));
+  s1.push(area(`food: ${fmt(lastOf(b.material))}`, t, b.material, C('faint'), false));
   draw('c-box', s1, { stacked: true, y: 'nodes' });
+
+  // where every word is (15 Dec): words only move, so the stack always reaches the same total
+  const mt = d.matter;
+  if (mt) {
+    const s3 = [];
+    mt.lines.forEach(l => s3.push(area(`${famName(l.f)}: ${fmt(lastOf(l.data))}`, t, l.data, famColour(l.f), s3.length === 0)));
+    if (mt.fromMaterial.some(v => v > 0)) s3.push(area(`lines begun by material: ${fmt(lastOf(mt.fromMaterial))}`, t, mt.fromMaterial, MAT, s3.length === 0));
+    s3.push(area(`the dead (made, cannot write): ${fmt(lastOf(mt.dead))}`, t, mt.dead, '#7f7f7f', s3.length === 0));
+    s3.push(area(`copies being made or never woken: ${fmt(lastOf(mt.copies))}`, t, mt.copies, C('quiet'), false));
+    s3.push(area(`food: ${fmt(lastOf(mt.food))}`, t, mt.food, C('faint'), false));
+    draw('c-matter', s3, { stacked: true, y: 'words' });
+    document.getElementById('matter-note').textContent = `Every word in the box, by what holds it: creatures by their line (in the colours above), the dead, unfinished copies, and food. No word is ever made or destroyed, so they always add up to ${fmt(now.words)}.`;
+  }
 
   // new creatures, and copies that came out food
   const n = d.births, bk = [['same', 'the same as its maker', C('s1')], ['one', '1 word changed', C('s2')],
@@ -372,6 +523,27 @@ function show(d) {
   draw('c-deaths', [line(`creatures made: ${fmt(dd.made.length ? lastOf(dd.made) : 0)}`, dd.t, dd.made, C('s1')),
                     line(`creatures died: ${fmt(dd.died.length ? lastOf(dd.died) : 0)}`, dd.t, dd.died, C('s8'))],
        { y: 'in 5 time units' });
+
+  // what killed them, and what the bites land on (15 Dec), in each 5 time units
+  const kl = d.killed;
+  if (kl) {
+    const kk = [['bite', 'a bite', C('s1')], ['vent', 'the vent', C('s2')], ['rot', 'rot', C('s3')], ['wear', 'wear', C('s4')],
+                ['write', 'its own write', C('s5')], ['eaten', 'eaten to nothing', C('s6')], ['none', 'none of these', C('quiet')]];
+    const shown = kk.filter(x => (kl[x[0]] || []).some(v => v > 0));
+    draw('c-killed', shown.map((x, i) => area(`${x[1]}: ${fmt(kl[x[0]].length ? lastOf(kl[x[0]]) : 0)}`, kl.t, kl[x[0]], x[2], i === 0)),
+         { stacked: true, y: 'died in 5 time units' });
+  }
+  const bt = d.bitten;
+  if (bt) {
+    const bk = [['food', 'food', C('s1')], ['dead', 'the dead', C('s2')], ['copies', 'unfinished copies', C('s3')],
+                ['asleep', 'creatures asleep', C('s4')], ['awake', 'creatures awake', C('s5')]];
+    const tb = bt.t.map((_, j) => bk.reduce((a, x) => a + (bt[x[0]][j] || 0), 0));
+    draw('c-bitten', bk.map((x, i) => {
+      const share = bt[x[0]].map((v, j) => tb[j] ? 100 * v / tb[j] : 0);
+      return area(`${x[1]}: ${share.length ? lastOf(share).toFixed(0) : 0}%`, bt.t, share, x[2], i === 0, bt[x[0]]);
+    }), { stacked: true, max: 100, y: '% of bites', ticks: v => v + '%',
+          label: c => `${c.dataset.label.split(':')[0]}: ${c.parsed.y.toFixed(1)}% (${fmt(c.raw.n)} bites)` });
+  }
 
   // codes
   const c = d.codes;
@@ -391,7 +563,7 @@ function show(d) {
                    line(`changed along a line, on average: ${lastOf(w.drift).toFixed(1)}`, t, w.drift, C('s2'))], { y: 'words' });
   draw('c-food', [line(`words of food in the box: ${fmt(lastOf(d.food))}`, t, d.food, C('s2'))], { y: 'words' });
   document.getElementById('food-note').textContent =
-    `Words of food in the box: the vents' material, which pulls and joins what is near it once, then sleeps; ${fmt(now.eaten)} words eaten in the last time unit.`;
+    `Words of food in the box: what it started with, and the pieces rot and the vent make; ${fmt(now.eaten)} words eaten in the last time unit.`;
   const ea = z(d.eaten), bu = z(d.built);
   draw('c-spent', [line(`eaten: ${fmt(lastOf(ea))}`, t, ea, C('s2')),
                    line(`written onto copies: ${fmt(lastOf(bu))}`, t, bu, C('s1'))], { y: 'words a time unit' });
@@ -405,7 +577,7 @@ async function getJson(name) {
 async function load() {
   try {
     const s = await getJson('stamp.json');
-    if (stamp && s.updated === stamp.updated && s.status === stamp.status) return;
+    if (stamp && s.updated === stamp.updated && s.status === stamp.status) { subLine(); return; }
     show(await getJson('data.json'));
     stamp = s;
     document.getElementById('err').textContent = '';
@@ -414,7 +586,7 @@ async function load() {
   }
 }
 load();
-setInterval(load, 15000);
+setInterval(load, 10000);
 </script>
 </body>
 </html>

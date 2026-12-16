@@ -10,16 +10,13 @@
     color-scheme: light;
     --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --plane: #f4f4f2; --surface: #ffffff;
     --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-    --quiet: #a8a8a8; --faint: #dadada;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--plane); }
   main { max-width: 760px; margin: 0 auto; padding: 14px 12px 48px; }
   h1 { font-size: 20px; margin: 4px 0 2px; }
   .sub { color: var(--ink2); font-size: 13.5px; }
-  .bar { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin: 8px 0 12px; }
-  .bar i { display: block; height: 100%; background: var(--s1); }
-  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
   .tile, .card { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px rgba(11, 11, 11, 0.08); }
   .tile { padding: 10px 12px; }
   .tile b { display: block; font-size: 25px; line-height: 1.2; }
@@ -27,566 +24,175 @@
   .card { padding: 12px 12px 8px; margin-top: 12px; }
   h2 { font-size: 16px; margin: 0 0 2px; }
   .note { color: var(--ink2); font-size: 13px; margin: 0 0 8px; }
-  .chart { position: relative; height: 300px; }
-  .chart.tall { height: 400px; }
-  .chart.short { height: 230px; }
+  .chart { position: relative; height: 230px; }
+  .multi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 10px; }
+  .multi > div { min-width: 0; }
+  .multi .name { font-size: 12.5px; line-height: 1.3; min-height: 2.6em; }
+  .multi .name i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .multi .name b { font-weight: 600; }
+  .multi .small { position: relative; height: 110px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 4px 6px; border-top: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink2); font-weight: 500; }
+  td i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   #err { color: #b3261e; font-size: 13px; margin-top: 8px; }
-  .seg { display: inline-flex; margin: 0 0 6px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px rgba(11, 11, 11, 0.18); }
-  .seg button { font: inherit; font-size: 12.5px; padding: 4px 11px; border: 0; background: var(--surface); color: var(--ink2); cursor: pointer; }
-  .seg button.on { background: var(--ink); color: #ffffff; }
-  .runs > div { padding: 7px 0; border-top: 1px solid var(--grid); font-size: 13px; }
-  .runs b { font-weight: 600; }
-  .runs .who { color: var(--ink2); }
-  .runs code { font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
-  .runs .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
-  .runs .chg { margin: 5px 0 2px 12px; }
-  .runs .lab { color: var(--ink2); }
-  canvas.box { display: block; width: 100%; border-radius: 8px; background: #eef3f6; box-shadow: inset 0 0 0 1px rgba(11, 11, 11, 0.08); touch-action: manipulation; }
-  .key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12px; color: var(--ink2); margin: 6px 0 2px; }
-  .key span { white-space: nowrap; }
-  .key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-  .key i.sq { border-radius: 2px; }
-  #map-pick { font-size: 12.5px; min-height: 1.4em; margin-top: 5px; }
+  ul { margin: 4px 0 6px; padding-left: 18px; font-size: 13.5px; }
+  li { margin: 2px 0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Live run: the chip world</h1>
+  <h1>Live run: eight founders</h1>
   <div class="sub" id="sub">loading…</div>
-  <div class="bar"><i id="prog" style="width:0"></i></div>
   <div class="tiles">
-    <div class="tile"><b id="n-creatures">–</b><span id="s-creatures">creatures</span></div>
-    <div class="tile"><b id="n-copying">–</b><span>of them writing a copy right now</span></div>
-    <div class="tile"><b id="n-died">–</b><span id="s-died">died in the last 5 time units</span></div>
-    <div class="tile"><b id="n-codes">–</b><span id="s-codes">codes</span></div>
-    <div class="tile"><b id="n-gen">–</b><span id="s-gen">generations along the deepest line</span></div>
-    <div class="tile"><b id="n-food">–</b><span id="s-food">words of food</span></div>
+    <div class="tile"><b id="n-alive">–</b><span>creatures</span></div>
+    <div class="tile"><b id="n-kinds">–</b><span>kinds (creatures with different genes)</span></div>
+    <div class="tile"><b id="n-top">–</b><span id="s-top">of them the commonest kind</span></div>
+    <div class="tile"><b id="n-big">–</b><span>bytes in the biggest body</span></div>
+    <div class="tile"><b id="n-deep">–</b><span>copies of copies, the deepest line</span></div>
+    <div class="tile"><b id="n-food">–</b><span>bytes of loose food</span></div>
   </div>
   <div id="err"></div>
 
   <section class="card">
-    <h2>The box, live</h2>
-    <p class="note">Every node that is not water, where it is now. Creatures are the big dots, in their line's colour,
-      with a dark ring on those writing a copy; food, the dead and unfinished copies are the small grey dots. The shaded
-      strip is the floor vent. Tap a dot to see what it is.</p>
-    <div class="seg"><button id="b-above" class="on">from above</button><button id="b-side">from the side</button></div>
-    <canvas class="box" id="c-map"></canvas>
-    <div id="map-pick"></div>
-    <div class="key" id="map-key"></div>
+    <h2>Which ways last</h2>
+    <p class="note">Creatures of each of the founder's eight ways over the ticks, every chart on the same scale. A newborn
+      carries its maker's way.</p>
+    <div class="multi" id="multi"></div>
   </section>
 
   <section class="card">
-    <h2>The rules now</h2>
-    <p class="note">Words are the matter: no rule makes or destroys one, they only move, so the box always holds the
-      same <span id="rules-words">number of</span> words. Time is the only energy: every node runs a line of its code a
-      tick, and a node asleep gives its line to an awake node holding it, so a creature runs one more line a tick for
-      each piece of food it holds. The box starts with food spread through it. Now and then rot breaks a body, living or
-      dead, in two, and the piece that breaks off becomes food where it lies. The floor vent rewrites whatever sits on
-      it into food, creatures too. Wear flips a bit now and then, and a copy can come out changed: that is all the
-      variation there is.</p>
+    <h2>Now, by way</h2>
+    <table id="now"></table>
   </section>
 
   <section class="card">
-    <h2>What are the creatures doing?</h2>
-    <p class="note">The share of all creatures doing each thing in the last time unit: writing a copy; else eating; else
-      only running its lines (hunting, or broken); else waiting, asleep. A creature is a first copier, or a copy whose
-      code can write, once a value has woken it (its maker's go). A copy that cannot write is counted with the dead; one
-      never woken is counted apart.</p>
-    <div class="chart"><canvas id="c-doing"></canvas></div>
+    <h2>Does it fall to one thing?</h2>
+    <p class="note">How many kinds there are (creatures whose genes differ in any word count as different kinds).</p>
+    <div class="chart"><canvas id="c-kinds"></canvas></div>
+    <p class="note" style="margin-top:10px">The commonest kind's share of all creatures. Near 100% means one kind has taken over.</p>
+    <div class="chart"><canvas id="c-top"></canvas></div>
   </section>
 
   <section class="card">
-    <h2>Are creatures dying?</h2>
-    <p class="note">Creatures made and creatures gone in each 5 time units. A creature has died once its code can no
-      longer write: worn, bitten, broken by rot, rewritten by the vent, or eaten to nothing.</p>
-    <div class="chart short"><canvas id="c-deaths"></canvas></div>
+    <h2>Where the bytes are</h2>
+    <p class="note">Bytes held by creatures and bytes lying loose as food. No rule makes or destroys a byte, so the two add
+      up to the same total all run long.</p>
+    <div class="chart"><canvas id="c-bytes"></canvas></div>
   </section>
 
   <section class="card">
-    <h2>What killed them?</h2>
-    <p class="note">The creatures that died in each 5 time units, by the last thing that changed their words: a bite,
-      the vent rewriting them, a rot break, wear (a flipped bit), their own write, or being eaten to nothing.</p>
-    <div class="chart short"><canvas id="c-killed"></canvas></div>
+    <h2>Copies made</h2>
+    <p class="note" id="made-note">Newborns made in each stretch of ticks.</p>
+    <div class="chart"><canvas id="c-made"></canvas></div>
   </section>
 
   <section class="card">
-    <h2>What do the bites land on?</h2>
-    <p class="note">Every bite in each 5 time units, by what it took a word from. A hunter catches whatever fits the
-      name it hunts, food or creature; the first copiers let go of their own kind.</p>
-    <div class="chart short"><canvas id="c-bitten"></canvas></div>
+    <h2>Speed</h2>
+    <p class="note">Ticks the PC runs each real second.</p>
+    <div class="chart"><canvas id="c-tps"></canvas></div>
   </section>
 
   <section class="card">
-    <h2>What is in the box?</h2>
-    <p class="note">Creatures by the first copier their line began with; the made that cannot write (the dead, and
-      copies that came out unable to write); copies being made or left part done; copies never woken (let go, or
-      drifted off, before their maker's go); and food. Water is left out.</p>
-    <div class="chart tall"><canvas id="c-box"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Where are the words?</h2>
-    <p class="note" id="matter-note">Every word in the box, by what holds it. No word is ever made or destroyed, so they
-      always add up to the same total.</p>
-    <div class="chart tall"><canvas id="c-matter"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Are new creatures the same as their maker?</h2>
-    <p class="note">Creatures made in each 5 time units, by how their code (their words when they were woken) compares
-      with their maker's; copies that came out unable to write, which are food; and copies never woken.</p>
-    <div class="chart"><canvas id="c-births"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>How many codes, and do they breed true?</h2>
-    <p class="note">A code breeds true once a creature with it has made a copy exactly like itself.</p>
-    <div class="chart short"><canvas id="c-codes"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Every code: growing, shrinking, dying out</h2>
-    <p class="note">One line for each code two or more creatures have had: how many creatures had it, every 5 time
-      units, in the colour of the first copier its line began with (as in the box). The 8 codes that ever had the most
-      are bold and named below; the rest are faint. A line breaks when fewer than two have the code, and starts again
-      if it comes back. Tap near a line to see its code; tap a name below to hide it.<span id="codes-shown"></span></p>
-    <div class="seg"><button id="b-log" class="on">log scale</button><button id="b-lin">plain counts</button></div>
-    <div class="chart tall"><canvas id="c-top"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>What do the codes run differently?</h2>
-    <p class="note">Every 100 time units, the creatures by how their code compares with the code their line began with
-      (its first copier's, or the oldest saved in its line). A word no line can reach is never run, as any after a
-      code's last jump: a change there changes nothing a creature does. Only a change in a word it can run can.
-      Which words can run is read from the words, by the chip's own rules.</p>
-    <div class="chart short"><canvas id="c-runs"></canvas></div>
-    <p class="note" id="runs-note" style="margin-top: 10px">The codes with the most creatures, and what each runs
-      differently from where its line began.</p>
-    <p class="note">Each changed line is given in words exactly as the chip reads it, as it was and as it is now.</p>
-    <div class="runs" id="t-runs"></div>
-  </section>
-
-  <section class="card">
-    <h2>How far from the start?</h2>
-    <p class="note">Generations: makings since a first copier, along each creature's line.</p>
-    <div class="chart short"><canvas id="c-gen"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>How long are the codes, and how much have they changed?</h2>
-    <p class="note">Words in a code; and words changed along a line, making by making, since its first copier.</p>
-    <div class="chart short"><canvas id="c-words"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Food</h2>
-    <p class="note" id="food-note">Words of food in the box: what it started with, and the pieces rot and the vent
-      make.</p>
-    <div class="chart short"><canvas id="c-food"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Where does the food go?</h2>
-    <p class="note">Words eaten in each time unit, and words written onto copies: a write onto another's end moves the
-      writer's last word there, so copies are built from what was eaten. No call uses up a word.</p>
-    <div class="chart short"><canvas id="c-spent"></canvas></div>
+    <h2>The run</h2>
+    <ul id="about"></ul>
   </section>
 </main>
 <script>
 const css = getComputedStyle(document.documentElement);
-const C = k => css.getPropertyValue('--' + k).trim();
-const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('en-GB');
-const lastOf = a => a[a.length - 1];
-const charts = {};
-let stamp = null, lastData = null, codesLog = true, mapView = 'above';
-// each first copier's family keeps one colour on every chart: copier N takes the palette's slot N
-const FAM = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], MAT = '#4d4d4d';
-const famColour = f => f >= 0 && f < FAM.length ? C(FAM[f]) : MAT;
-// a run with more founders than colours sends the names of its biggest lines and of the rest (famWho)
-let FAMWHO = null;
-const who = f => FAMWHO && FAMWHO[f] ? FAMWHO[f] : `copier ${f + 1}`;
-const whose = w => w.endsWith('s') ? `${w}'` : `${w}'s`;
-const famName = f => f >= 0 ? `${whose(who(f))} line${who(f).endsWith('s') ? 's' : ''}` : 'lines begun by material';
-function fade(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
-const nice = v => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9;   // 1, 10, 100, ...
-// the time axis ends at the last count: its label is left out when it would sit on the one before
-const xTick = (v, i, ticks) => i === ticks.length - 1 && i >= 2 && v - ticks[i - 1].value < 0.5 * (ticks[1].value - ticks[0].value) ? '' : fmt(v);
+const V = n => css.getPropertyValue(n).trim();
+const COL = [1, 2, 3, 4, 5, 6, 7, 8].map(k => V('--s' + k));
+const GRID = V('--grid'), AXIS = V('--axis');
+const fmt = v => v == null ? '–' : Math.round(v).toLocaleString('en-GB');
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = V('--ink2');
+Chart.defaults.animation = false;
 
-Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-Chart.defaults.color = '#666666';
-
-function pts(t, data, extra) { return data.map((v, k) => extra ? { x: t[k], y: v, n: extra[k] } : { x: t[k], y: v }); }
-function area(label, t, data, colour, first, extra) {
-  return { label, data: pts(t, data, extra), backgroundColor: colour, borderColor: '#ffffff', borderWidth: 0.6,
-           fill: first ? 'origin' : '-1', pointRadius: 0, tension: 0 };
-}
-function line(label, t, data, colour, dash) {
-  return { label, data: pts(t, data), borderColor: colour, backgroundColor: colour, borderWidth: 2, fill: false,
-           pointRadius: 0, borderDash: dash || [], tension: 0 };
-}
-
-function draw(id, datasets, opts) {
-  const o = opts || {};
-  const tooltip = { callbacks: { title: items => 'time ' + Math.round(items[0].parsed.x), label: o.label || (c => c.dataset.label.split(':')[0] + ': ' + fmt(c.parsed.y)) } };
-  if (o.nearest) tooltip.filter = (item, i) => i === 0;
-  const options = {
-    // o.parse: points not in order of time (lines of many codes in one family), so Chart.js reads and sorts nothing
-    animation: false, responsive: true, maintainAspectRatio: false, parsing: !!o.parse, normalized: !o.parse,
-    interaction: o.nearest ? { mode: 'nearest', intersect: false, axis: 'xy' } : { mode: 'index', intersect: false },
+function opts(yTitle, yMax, stacked) {
+  return {
+    responsive: true, maintainAspectRatio: false, parsing: false, normalized: true,
+    interaction: { mode: 'index', intersect: false },
     plugins: {
-      legend: { position: 'bottom', reverse: !!o.stacked, labels: { boxWidth: 12, boxHeight: 12, font: { size: 11.5 }, filter: o.legendFilter } },
-      tooltip
+      legend: { display: !!stacked, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10 } },
+      tooltip: { callbacks: { title: it => 'tick ' + fmt(it[0].parsed.x), label: it => ' ' + it.dataset.label + ': ' + fmt(it.parsed.y) } }
     },
+    elements: { point: { radius: 0, hoverRadius: 4 }, line: { borderWidth: 2, tension: 0 } },
     scales: {
-      x: { type: 'linear', bounds: 'data', min: 0, title: { display: true, text: 'time units' },
-           grid: { color: C('grid') }, border: { color: C('axis') }, ticks: { maxTicksLimit: 6, callback: xTick } },
-      y: o.log
-        ? { type: 'logarithmic', min: 1, title: { display: true, text: o.y || '' }, border: { display: false },
-            grid: { color: c => c.tick && nice(c.tick.value) ? C('grid') : 'transparent' },
-            ticks: { autoSkip: false, callback: v => nice(v) ? fmt(v) : '' } }
-        : { stacked: !!o.stacked, beginAtZero: true, max: o.max, title: { display: true, text: o.y || '' },
-            grid: { color: C('grid') }, border: { display: false }, ticks: { maxTicksLimit: 6, callback: o.ticks } }
+      x: { type: 'linear', grid: { color: GRID }, border: { color: AXIS }, ticks: { maxTicksLimit: 5, callback: v => fmt(v) },
+           title: { display: true, text: 'tick' } },
+      y: { beginAtZero: true, max: yMax, stacked: !!stacked, grid: { color: GRID }, border: { display: false },
+           ticks: { maxTicksLimit: 5, callback: v => fmt(v) }, title: { display: !!yTitle, text: yTitle || '' } }
     }
   };
-  if (charts[id]) { charts[id].data.datasets = datasets; charts[id].options = options; charts[id].update('none'); return; }
-  charts[id] = new Chart(document.getElementById(id), { type: 'line', data: { datasets }, options });
 }
+const charts = {};
+function chart(id, sets, o) {
+  if (!charts[id]) charts[id] = new Chart(document.getElementById(id), { type: 'line', data: { datasets: sets }, options: o });
+  else { charts[id].data.datasets = sets; charts[id].options.scales.y.max = o.scales.y.max; charts[id].update('none'); }
+}
+const pts = (xs, ys) => xs.map((x, i) => ({ x, y: ys[i] }));
+const one = (label, xs, ys, k) => [{ label, data: pts(xs, ys), borderColor: COL[k], backgroundColor: COL[k] }];
 
-// every code two or more creatures have had, a line each; a family's lines are one dataset, broken between codes
-function codeWho(r) {
-  const f = r[1], g = r[2];
-  return f >= 0 ? (g === 0 ? `${whose(who(f))} own code` : `${famName(f)}, generation ${g}`)
-                : `a line begun by material, generation ${g}`;
-}
-// the codes that ever had the most creatures are bold (11 Dec, his pick: "1 sounds good"), named in the legend; the
-// rest faint, one dataset a family
-const BOLD = 8;
-function drawCodes(d) {
-  const ca = (d.codes && d.codes.all) || [], t5 = (d.codes && d.codes.t5) || [], fams = new Map();
-  const total = (d.codes && d.codes.total) || ca.length;
-  document.getElementById('codes-shown').textContent = total > ca.length
-    ? ` Drawn: the ${fmt(ca.length)} that had the most creatures, of ${fmt(total)} codes two or more have had.` : '';
-  const peak = ca.map(r => Math.max(...r[7]));
-  const bold = ca.map((r, i) => i).sort((p, q) => peak[q] - peak[p] || ca[p][0] - ca[q][0]).slice(0, BOLD);
-  const isBold = new Set(bold);
-  const pts = (r, i) => r[7].map((v, k) => ({ x: t5[r[6] + k], y: v > 0 ? v : null, c: i }));
-  ca.forEach((r, i) => {
-    if (isBold.has(i)) return;
-    let e = fams.get(r[1]);
-    if (!e) fams.set(r[1], e = []);
-    if (e.length) e.push({ x: t5[r[6]], y: null });
-    e.push(...pts(r, i));
-  });
-  const strong = bold.map(i => {
-    const r = ca[i], n = r[7], now = r[6] + n.length === t5.length ? n[n.length - 1] : 0, col = famColour(r[1]);
-    return { label: `code ${r[0]}, ${famName(r[1])}: ${now > 0 ? fmt(now) + ' now' : 'fewer than two now'}, at most ${fmt(peak[i])}`,
-             data: pts(r, i), borderColor: col, backgroundColor: col, borderWidth: 2.2, pointRadius: 0, fill: false,
-             spanGaps: false, tension: 0, order: 0 };
-  });
-  const faint = [...fams.keys()].sort((p, q) => (p < 0) - (q < 0) || p - q).map(f => ({
-    label: famName(f), faint: true, data: fams.get(f), borderColor: fade(famColour(f), 0.2), backgroundColor: famColour(f),
-    borderWidth: 0.8, pointRadius: 0, fill: false, spanGaps: false, tension: 0, order: 1 }));
-  const sets = strong.concat(faint);
-  if (charts['c-top'] && charts['c-top'].$log !== codesLog) { charts['c-top'].destroy(); delete charts['c-top']; }
-  draw('c-top', sets, { parse: true, nearest: true, log: codesLog, y: 'creatures with the code',
-    legendFilter: item => !sets[item.datasetIndex].faint,
-    label: c => { const r = ca[c.raw.c]; return r ? [`code ${r[0]}: ${fmt(c.parsed.y)} creatures`, `${codeWho(r)}, ${r[3]} word${r[3] === 1 ? '' : 's'}`,
-      r[4] ? `${fmt(r[4])} copies made, ${fmt(r[5])} the same` : 'no copies made yet', ...(r[8] || [])] : ''; } });
-  charts['c-top'].$log = codesLog;
-}
-function setScale(log) {
-  codesLog = log;
-  document.getElementById('b-log').classList.toggle('on', log);
-  document.getElementById('b-lin').classList.toggle('on', !log);
-  if (lastData) drawCodes(lastData);
-}
-// what the codes run differently from where their line began (11 Dec: "I don't really know why"): the creatures by kind
-// at each time the run saves every code's words, and the biggest codes' changes in words they can run
-const RUNKINDS = [['same', 'every word as where its line began', 's1'], ['unrun', 'changed only in words it never runs', 'quiet'],
-  ['runs', 'changed in a word it can run', 's2'], ['short', 'cut short: lacking words it ran', 's5'],
-  ['unknown', 'nothing saved in its line to compare with', 'faint']];
-function drawChanges(d) {
-  const ch = d.changes, list = document.getElementById('t-runs');
-  list.textContent = '';
-  if (!ch || !ch.at || !ch.at.length) { list.textContent = 'The run saves every code\'s words at time 100, 200, and so on.'; return; }
-  const sets = RUNKINDS.filter(k => (ch[k[0]] || []).some(v => v > 0)).map(k => ({
-    label: `${k[1]}: ${fmt(lastOf(ch[k[0]]))}`, data: ch[k[0]], backgroundColor: C(k[2]), borderColor: C('surface'), borderWidth: 1 }));
-  const options = { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { position: 'bottom', reverse: true, labels: { boxWidth: 12, boxHeight: 12, font: { size: 11.5 } } },
-      tooltip: { callbacks: { title: items => 'time ' + items[0].label, label: c => c.dataset.label.split(':')[0] + ': ' + fmt(c.parsed.y) } } },
-    scales: { x: { stacked: true, title: { display: true, text: 'time units' }, grid: { display: false }, border: { color: C('axis') } },
-              y: { stacked: true, beginAtZero: true, title: { display: true, text: 'creatures' }, grid: { color: C('grid') },
-                   border: { display: false }, ticks: { maxTicksLimit: 6 } } } };
-  const labels = ch.at.map(v => fmt(v));
-  if (charts['c-runs']) { const c = charts['c-runs']; c.data.labels = labels; c.data.datasets = sets; c.options = options; c.update('none'); }
-  else charts['c-runs'] = new Chart(document.getElementById('c-runs'), { type: 'bar', data: { labels, datasets: sets }, options });
-  document.getElementById('runs-note').textContent =
-    `The ${ch.top.length} codes with the most creatures at time ${fmt(lastOf(ch.at))}, and what each runs differently from where its line began.`;
-  const add = (to, text, tag) => { const e = document.createElement(tag || 'div'); e.textContent = text; to.append(e); return e; };
-  for (const e of ch.top) {
-    const row = document.createElement('div'), head = document.createElement('div'), what = document.createElement('div');
-    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = famColour(e.founder);
-    head.append(dot); add(head, `code ${e.code}`, 'b');
-    add(head, ` · ${famName(e.founder)}, generation ${e.gen} · ${fmt(e.alive)} creatures · ${fmt(e.made)} copies made, ${fmt(e.same)} the same`, 'span').className = 'who';
-    const from = e.root ? 'its first copier' : `code ${e.base}`, n = e.run.length + e.runMore, s = v => v === 1 ? '' : 's';
-    if (e.kind === 'unknown') what.textContent = 'nothing saved in its line to compare with';
-    else if (e.base === e.code) what.textContent = 'the code its line began with';
-    else if (e.kind === 'same') what.textContent = `every word as ${from}`;
-    else if (e.kind === 'unrun') what.textContent = `runs what ${from} ran; ${e.other} word${s(e.other)} it never runs changed`;
-    else if (e.kind === 'short') what.textContent = `cut short: it lacks the words ${from} ran from word ${e.lost} on`;
-    else {
-      what.textContent = (n ? `runs ${n === 1 ? 'a change' : n + ' changes'} from ${from}` : `runs past where ${from} ended`) +
-        (e.other ? ` (and ${e.other} word${s(e.other)} it never runs changed)` : '') + ':';
-      for (const x of e.run) {
-        const r = Array.isArray(x) ? { k: x[0], wasWords: x[1], nowWords: x[2] } : x, c = add(what, '');
-        c.className = 'chg';
-        add(c, `word ${r.k}`, 'b');
-        if (r.label) add(c, `in the copier: ${r.label}`).className = 'lab';
-        add(c, `was: ${r.wasWords}`);
-        add(c, `now: ${r.nowWords}`);
-        if (r.boxes && r.boxes.length) add(c, 'its boxes, in the copier: ' + r.boxes.map(b => `${b[0]}, ${b[1]}`).join('; ')).className = 'lab';
-      }
-      if (e.runMore) add(what, `and ${e.runMore} more`);
-      if (e.gained) add(what, `${e.gained} word${s(e.gained)} it runs past where ${from} ended`);
-    }
-    row.append(head, what); list.append(row);
-  }
-}
-
-// the box, live (15 Dec, James: "any graphs that you think would be cool to look at, make it fun for me to watch"):
-// every node that is not water where it was at the run's last picture, from the side (across and up) or from above
-// (across and along); creatures big, in their line's colour, a dark ring on those writing a copy
-const KINDS = { 1: ['food', '#bfc5c0', 1.2], 2: ['a copy being made', '#9b9b9b', 1.5],
-                3: ['made but cannot write (the dead)', '#6e6e6e', 1.6], 4: ['a copy never woken', '#b2b2b2', 1.4] };
-const DOING = ['', 'writing a copy', 'eating', 'running its lines', 'waiting, asleep', 'stopped'];
-const VENT = 'rgba(120, 90, 60, 0.16)';
-let mapPts = null, resizing = null;
-function drawMap(d) {
-  const m = d && d.map, cv = document.getElementById('c-map'), pick = document.getElementById('map-pick');
-  if (!m || !m.b64) { pick.textContent = 'The picture comes with the next numbers.'; return; }
-  const side = mapView === 'side', W = cv.clientWidth || 340;
-  const H = Math.max(90, Math.round(W * (side ? m.lz / m.lx : m.ly / m.lx)));
-  const dpr = window.devicePixelRatio || 1;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
-  const g = cv.getContext('2d');
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
-  // the floor vent: across from its start to its end, a grain up from the floor (from above, the strip it lies under)
-  const vx0 = m.vent[0] / m.lx * W, vx1 = m.vent[1] / m.lx * W;
-  g.fillStyle = VENT;
-  if (side) { const vh = m.vent[2] / m.lz * H; g.fillRect(vx0, H - vh, vx1 - vx0, vh); } else g.fillRect(vx0, 0, vx1 - vx0, H);
-  const s = atob(m.b64), n = s.length >> 2;
-  const px = new Float32Array(n), py = new Float32Array(n), kd = new Uint8Array(n);
-  for (let j = 0; j < n; j++) {
-    const x = s.charCodeAt(4 * j), y = s.charCodeAt(4 * j + 1), z = s.charCodeAt(4 * j + 2);
-    kd[j] = s.charCodeAt(4 * j + 3);
-    px[j] = (x + 0.5) / 256 * W;
-    py[j] = side ? H - (z + 0.5) / 256 * H : (y + 0.5) / 256 * H;
-  }
-  const count = { 1: 0, 2: 0, 3: 0, 4: 0 }, fams = new Map();
-  let copying = 0, alive = 0;
-  for (const k of [1, 4, 2, 3]) {                  // the small dots first, the dead last of them
-    g.fillStyle = KINDS[k][1];
-    const r = KINDS[k][2];
-    for (let j = 0; j < n; j++) if (kd[j] === k) { g.fillRect(px[j] - r, py[j] - r, 2 * r, 2 * r); count[k]++; }
-  }
-  for (let j = 0; j < n; j++) {                    // then the creatures over them
-    if (kd[j] < 16) continue;
-    const f = (kd[j] - 16) >> 3, doing = (kd[j] - 16) & 7;
-    alive++; fams.set(f, (fams.get(f) || 0) + 1);
-    g.beginPath(); g.arc(px[j], py[j], 2.8, 0, 2 * Math.PI);
-    g.fillStyle = famColour(f < FAM.length ? f : -1); g.fill();
-    if (doing === 1) { copying++; g.lineWidth = 1.3; g.strokeStyle = '#191919'; g.stroke(); }
-  }
-  mapPts = { px, py, kd, n, time: m.time };
-  pick.textContent = `At time ${fmt(m.time)}: ${fmt(alive)} creatures, ${fmt(copying)} of them writing a copy. Tap a dot to see what it is.`;
-  const key = document.getElementById('map-key');
-  key.textContent = '';
-  const item = (col, text, sq) => { const e = document.createElement('span'), i = document.createElement('i'); i.style.background = col; if (sq) i.className = 'sq'; e.append(i, text); key.append(e); };
-  [...fams.keys()].sort((a, b) => a - b).forEach(f => item(famColour(f < FAM.length ? f : -1), `${f < FAM.length ? famName(f) : 'lines begun by material'}: ${fmt(fams.get(f))}`));
-  item(KINDS[1][1], `food: ${fmt(count[1])}`);
-  item(KINDS[3][1], `the dead: ${fmt(count[3])}`);
-  item(KINDS[2][1], `copies being made: ${fmt(count[2])}`);
-  item(KINDS[4][1], `copies never woken: ${fmt(count[4])}`);
-  item(VENT.replace('0.16', '0.45'), 'the floor vent', true);
-}
-document.getElementById('c-map').addEventListener('click', e => {
-  const p = mapPts;
-  if (!p || !p.n) return;
-  const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
-  let best = -1, bd = 16 * 16;
-  for (let j = 0; j < p.n; j++) {
-    const dx = p.px[j] - x, dy = p.py[j] - y, dd = (dx * dx + dy * dy) * (p.kd[j] >= 16 ? 0.4 : 1);
-    if (dd < bd) { bd = dd; best = j; }
-  }
-  if (best < 0) return;
-  const k = p.kd[best];
-  document.getElementById('map-pick').textContent = k >= 16
-    ? `A creature of ${(k - 16) >> 3 < FAM.length ? famName((k - 16) >> 3) : 'a line begun by material'}, ${DOING[(k - 16) & 7] || 'counted'} (time ${fmt(p.time)}).`
-    : `${KINDS[k] ? KINDS[k][0] : 'something'} (time ${fmt(p.time)}).`.replace(/^./, c => c.toUpperCase());
-});
-function setView(v) {
-  mapView = v;
-  document.getElementById('b-side').classList.toggle('on', v === 'side');
-  document.getElementById('b-above').classList.toggle('on', v === 'above');
-  if (lastData) drawMap(lastData);
-}
-document.getElementById('b-side').onclick = () => setView('side');
-document.getElementById('b-above').onclick = () => setView('above');
-window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => lastData && drawMap(lastData), 150); });
-
-// the line under the title: how far the run is, and how long ago its numbers came (counted each look, every 10 s)
-function subLine() {
-  const d = lastData;
-  if (!d) return;
-  const secs = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 1000));
-  const ago = secs < 90 ? `${secs} s ago` : `${Math.round(secs / 60)} min ago`;
-  const left = d.status === 'running' && d.secs5 ? Math.round((d.units - d.time) / 5 * d.secs5 / 60) : null;
+let built = false;
+function draw(d) {
+  const r = d.rows, L = d.last || {}, ticks = r.tick, W = d.ways.length;
   document.getElementById('sub').textContent =
-    `${fmt(d.nodes)} nodes · time ${fmt(d.time)} of ${fmt(d.units)} · ` +
-    (d.status === 'ended' ? 'ended' : d.status === 'stopped' ? 'stopped' + (d.note ? ': ' + d.note : '') :
-      'running' + (left != null ? `, about ${left >= 60 ? (left / 60).toFixed(1) + ' h' : left + ' min'} left` : '')) +
-    ` · updated ${ago}`;
+    `tick ${fmt(d.time)} · ${L.tps != null ? L.tps.toFixed(1) : '–'} ticks a second · ${d.status} · updated ${new Date(d.updated).toLocaleTimeString('en-GB')}`;
+  document.getElementById('n-alive').textContent = fmt(L.alive);
+  document.getElementById('n-kinds').textContent = fmt(L.kinds);
+  document.getElementById('n-top').textContent = L.alive ? Math.round(100 * L.top / L.alive) + '%' : '–';
+  document.getElementById('s-top').textContent = `of them the commonest kind (${fmt(L.top)})`;
+  document.getElementById('n-big').textContent = fmt(L.big);
+  document.getElementById('n-deep').textContent = fmt(L.deep);
+  document.getElementById('n-food').textContent = fmt(L.food);
+
+  // one small chart for each way, all on the same scale
+  const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; };
+  const top = nice(Math.max(1, ...r.by.flat()));
+  if (!built) {
+    document.getElementById('multi').innerHTML = d.ways.map((w, k) =>
+      `<div><div class="name"><i style="background:${COL[k]}"></i><b id="m-n${k}">–</b> ${w}</div><div class="small"><canvas id="m-c${k}"></canvas></div></div>`).join('');
+    built = true;
+  }
+  for (let k = 0; k < W; k++) {
+    document.getElementById('m-n' + k).textContent = fmt(L.by ? L.by[k] : null);
+    const o = opts('', top); o.scales.x.title.display = false; o.scales.x.ticks.maxTicksLimit = 3; o.scales.y.ticks.maxTicksLimit = 3;
+    chart('m-c' + k, one(d.ways[k], ticks, r.by[k], k), o);
+  }
+  document.getElementById('now').innerHTML = '<tr><th>way</th><th>creatures</th><th>bytes they hold</th></tr>' +
+    d.ways.map((w, k) => `<tr><td><i style="background:${COL[k]}"></i>${w}</td><td>${fmt(L.by ? L.by[k] : 0)}</td><td>${fmt(L.bybytes ? L.bybytes[k] : 0)}</td></tr>`).join('');
+
+  chart('c-kinds', one('kinds', ticks, r.kinds, 0), opts('kinds'));
+  chart('c-top', one('the commonest kind, % of creatures', ticks, r.top.map((t, i) => r.alive[i] ? 100 * t / r.alive[i] : 0), 0), opts('% of creatures', 100));
+  chart('c-bytes', [
+    { label: 'held by creatures', data: pts(ticks, r.held), borderColor: COL[0], backgroundColor: COL[0] + '99', fill: 'origin' },
+    { label: 'loose food', data: pts(ticks, r.food), borderColor: COL[1], backgroundColor: COL[1] + '99', fill: '-1' }
+  ], opts('bytes', undefined, true));
+  chart('c-made', one('newborns', ticks, r.made, 0), opts('newborns a stretch'));
+  chart('c-tps', one('ticks a second', ticks, r.tps, 0), opts('ticks a second'));
+  document.getElementById('made-note').textContent = `Newborns made in each stretch of ${fmt(d.every)} ticks.`;
+  document.getElementById('about').innerHTML = [
+    `${fmt(d.nodes)} nodes in the sea; ${fmt(d.each)} founders of each way at the start, ${fmt(d.each * W)} in all, put on water at random.`,
+    `${fmt(d.food)} bytes of food at the start; ${fmt(d.bytes)} bytes in all, never made or lost.`,
+    `A way is three choices: where its copy goes (in front of the nearest thing, or only onto water), where a bite starts (the front of what it holds, or a byte at random), and whether it eats its own kind or lets it be.`,
+    `Every call costs a byte; a creature with nothing left to pay stops and is food. Each copy gets a ${d.lunch}-byte lunch.`,
+    `Copying mistakes: one byte in ${fmt(1 / d.flaw)} copied; wear: ${d.wear} a bit a tick, ${fmt(d.vent)} times that at the vent.`
+  ].map(s => `<li>${s}</li>`).join('');
 }
 
-document.getElementById('b-log').onclick = () => setScale(true);
-document.getElementById('b-lin').onclick = () => setScale(false);
-
-function show(d) {
-  lastData = d;
-  FAMWHO = d.famWho || null;
-  const t = d.t, now = d.now;
-  subLine();
-  document.getElementById('prog').style.width = (100 * d.time / d.units).toFixed(1) + '%';
-  document.getElementById('n-creatures').textContent = fmt(now.creatures);
-  document.getElementById('s-creatures').textContent = `creatures; ${fmt(now.copiers)} have made one`;
-  document.getElementById('n-copying').textContent = now.creatures ? (100 * now.copying / now.creatures).toFixed(1) + '%' : '–';
-  document.getElementById('n-codes').textContent = fmt(now.codes);
-  document.getElementById('s-codes').textContent = `codes; ${fmt(now.two)} held by two or more, ${fmt(now.bred)} bred true`;
-  document.getElementById('n-died').textContent = fmt(now.died5);
-  document.getElementById('s-died').textContent = `died in the last 5 time units; ${fmt(now.made5)} made`;
-  document.getElementById('n-gen').textContent = fmt(now.genMax);
-  document.getElementById('s-gen').textContent = `generations along the deepest line; ${now.genMean} on average`;
-  document.getElementById('n-food').textContent = fmt(now.food);
-  document.getElementById('s-food').textContent = now.eating != null ? `words of food; ${fmt(now.eating)} creatures eating` : 'words of food';
-  if (now.words) document.getElementById('rules-words').textContent = fmt(now.words);
-  drawMap(d);
-  const z = a => a || t.map(() => 0);
-
-  // what they are doing: shares of all creatures
-  const g = d.doing, kinds = [['copying', 'writing a copy', C('s1')], ['eating', 'eating', C('s2')],
-    ['running', 'only running its lines', C('s3')], ['waiting', 'waiting, asleep', C('s4')], ['stopped', 'stopped', C('quiet')]];
-  const tot = t.map((_, j) => kinds.reduce((s, k) => s + g[k[0]][j], 0));
-  draw('c-doing', kinds.map((k, i) => {
-    const share = g[k[0]].map((v, j) => tot[j] ? 100 * v / tot[j] : 0);
-    return area(`${k[1]}: ${lastOf(share).toFixed(0)}%`, t, share, k[2], i === 0, g[k[0]]);
-  }), { stacked: true, max: 100, y: '% of creatures', ticks: v => v + '%',
-        label: c => `${c.dataset.label.split(':')[0]}: ${c.parsed.y.toFixed(1)}% (${fmt(c.raw.n)})` });
-
-  // what is in the box: each first copier's family in its own colour, then what is not a creature in greys
-  const b = d.box, s1 = [];
-  b.lines.forEach(l => {
-    const f = l.f != null ? l.f : -1;
-    s1.push(area(`${l.f != null ? famName(f) : l.label}: ${fmt(lastOf(l.data))}`, t, l.data, famColour(f), s1.length === 0));
-  });
-  s1.push(area(`lines begun by material: ${fmt(lastOf(b.fromMaterial))}`, t, b.fromMaterial, MAT, s1.length === 0));
-  const fm = z(b.foodMade), nw = z(b.asleep);
-  s1.push(area(`made but cannot write (the dead): ${fmt(lastOf(fm))}`, t, fm, '#7f7f7f', false));
-  s1.push(area(`copies being made or left part done: ${fmt(lastOf(b.partDone))}`, t, b.partDone, C('quiet'), false));
-  s1.push(area(`copies never woken: ${fmt(lastOf(nw))}`, t, nw, '#c4c4c4', false));
-  s1.push(area(`food: ${fmt(lastOf(b.material))}`, t, b.material, C('faint'), false));
-  draw('c-box', s1, { stacked: true, y: 'nodes' });
-
-  // where every word is (15 Dec): words only move, so the stack always reaches the same total
-  const mt = d.matter;
-  if (mt) {
-    const s3 = [];
-    mt.lines.forEach(l => s3.push(area(`${famName(l.f)}: ${fmt(lastOf(l.data))}`, t, l.data, famColour(l.f), s3.length === 0)));
-    if (mt.fromMaterial.some(v => v > 0)) s3.push(area(`lines begun by material: ${fmt(lastOf(mt.fromMaterial))}`, t, mt.fromMaterial, MAT, s3.length === 0));
-    s3.push(area(`the dead (made, cannot write): ${fmt(lastOf(mt.dead))}`, t, mt.dead, '#7f7f7f', s3.length === 0));
-    s3.push(area(`copies being made or never woken: ${fmt(lastOf(mt.copies))}`, t, mt.copies, C('quiet'), false));
-    s3.push(area(`food: ${fmt(lastOf(mt.food))}`, t, mt.food, C('faint'), false));
-    draw('c-matter', s3, { stacked: true, y: 'words' });
-    document.getElementById('matter-note').textContent = `Every word in the box, by what holds it: creatures by their line (in the colours above), the dead, unfinished copies, and food. No word is ever made or destroyed, so they always add up to ${fmt(now.words)}.`;
-  }
-
-  // new creatures, and copies that came out food
-  const n = d.births, bk = [['same', 'the same as its maker', C('s1')], ['one', '1 word changed', C('s2')],
-    ['few', '2 to 4 words changed', C('s3')], ['many', '5 or more changed', C('s4')], ['shorter', 'shorter', C('s5')], ['longer', 'longer', C('s6')],
-    ['food', 'came out food (cannot write)', C('quiet')], ['asleep', 'never woken', '#c4c4c4']];
-  draw('c-births', bk.filter(k => n[k[0]]).map((k, i) => area(`${k[1]}: ${fmt(n[k[0]].length ? lastOf(n[k[0]]) : 0)}`, n.t, n[k[0]], k[2], i === 0)),
-       { stacked: true, y: 'made in 5 time units' });
-
-  // made and died
-  const dd = d.deaths || { t: n.t, made: n.t.map(() => 0), died: n.t.map(() => 0) };
-  draw('c-deaths', [line(`creatures made: ${fmt(dd.made.length ? lastOf(dd.made) : 0)}`, dd.t, dd.made, C('s1')),
-                    line(`creatures died: ${fmt(dd.died.length ? lastOf(dd.died) : 0)}`, dd.t, dd.died, C('s8'))],
-       { y: 'in 5 time units' });
-
-  // what killed them, and what the bites land on (15 Dec), in each 5 time units
-  const kl = d.killed;
-  if (kl) {
-    const kk = [['bite', 'a bite', C('s1')], ['vent', 'the vent', C('s2')], ['rot', 'rot', C('s3')], ['wear', 'wear', C('s4')],
-                ['write', 'its own write', C('s5')], ['eaten', 'eaten to nothing', C('s6')], ['none', 'none of these', C('quiet')]];
-    const shown = kk.filter(x => (kl[x[0]] || []).some(v => v > 0));
-    draw('c-killed', shown.map((x, i) => area(`${x[1]}: ${fmt(kl[x[0]].length ? lastOf(kl[x[0]]) : 0)}`, kl.t, kl[x[0]], x[2], i === 0)),
-         { stacked: true, y: 'died in 5 time units' });
-  }
-  const bt = d.bitten;
-  if (bt) {
-    const bk = [['food', 'food', C('s1')], ['dead', 'the dead', C('s2')], ['copies', 'unfinished copies', C('s3')],
-                ['asleep', 'creatures asleep', C('s4')], ['awake', 'creatures awake', C('s5')]];
-    const tb = bt.t.map((_, j) => bk.reduce((a, x) => a + (bt[x[0]][j] || 0), 0));
-    draw('c-bitten', bk.map((x, i) => {
-      const share = bt[x[0]].map((v, j) => tb[j] ? 100 * v / tb[j] : 0);
-      return area(`${x[1]}: ${share.length ? lastOf(share).toFixed(0) : 0}%`, bt.t, share, x[2], i === 0, bt[x[0]]);
-    }), { stacked: true, max: 100, y: '% of bites', ticks: v => v + '%',
-          label: c => `${c.dataset.label.split(':')[0]}: ${c.parsed.y.toFixed(1)}% (${fmt(c.raw.n)} bites)` });
-  }
-
-  // codes
-  const c = d.codes;
-  draw('c-codes', [line(`codes: ${fmt(lastOf(c.count))}`, t, c.count, C('s7')),
-                   line(`held by two or more: ${fmt(lastOf(c.two))}`, t, c.two, C('s1')),
-                   line(`bred true: ${fmt(lastOf(c.bred))}`, t, c.bred, C('s3'), [5, 4])], { y: 'codes' });
-  drawCodes(d);
-  drawChanges(d);
-
-  // how far
-  draw('c-gen', [line(`on average: ${lastOf(d.gen.mean).toFixed(1)}`, t, d.gen.mean, C('s1')),
-                 line(`the deepest: ${fmt(lastOf(d.gen.max))}`, t, d.gen.max, C('s2'), [5, 4])], { y: 'generations' });
-  const w = d.words;
-  draw('c-words', [line(`code length on average: ${lastOf(w.mean).toFixed(1)}`, t, w.mean, C('s1')),
-                   line(`shortest: ${fmt(lastOf(w.min))}`, t, w.min, C('s1'), [2, 3]),
-                   line(`longest: ${fmt(lastOf(w.max))}`, t, w.max, C('s1'), [7, 3]),
-                   line(`changed along a line, on average: ${lastOf(w.drift).toFixed(1)}`, t, w.drift, C('s2'))], { y: 'words' });
-  draw('c-food', [line(`words of food in the box: ${fmt(lastOf(d.food))}`, t, d.food, C('s2'))], { y: 'words' });
-  document.getElementById('food-note').textContent =
-    `Words of food in the box: what it started with, and the pieces rot and the vent make; ${fmt(now.eaten)} words eaten in the last time unit.`;
-  const ea = z(d.eaten), bu = z(d.built);
-  draw('c-spent', [line(`eaten: ${fmt(lastOf(ea))}`, t, ea, C('s2')),
-                   line(`written onto copies: ${fmt(lastOf(bu))}`, t, bu, C('s1'))], { y: 'words a time unit' });
-}
-
-async function getJson(name) {
-  const r = await fetch(name + '?t=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) throw new Error(name + ': ' + r.status);
-  return r.json();
-}
-async function load() {
+let stamp = null;
+async function look() {
   try {
-    const s = await getJson('stamp.json');
-    if (stamp && s.updated === stamp.updated && s.status === stamp.status) { subLine(); return; }
-    show(await getJson('data.json'));
-    stamp = s;
-    document.getElementById('err').textContent = '';
-  } catch (e) {
-    document.getElementById('err').textContent = 'Could not load the numbers (' + e.message + '); trying again.';
-  }
+    const s = await (await fetch('stamp.json?' + Date.now(), { cache: 'no-store' })).json();
+    if (stamp && s.updated === stamp.updated) return;
+    const d = await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json();
+    if (!d.rows) { document.getElementById('sub').textContent = 'waiting for the run to start…'; return; }
+    stamp = s; draw(d); document.getElementById('err').textContent = '';
+  } catch (e) { document.getElementById('err').textContent = 'could not load the numbers: ' + e.message; }
 }
-load();
-setInterval(load, 10000);
+look(); setInterval(look, 10000);
 </script>
 </body>
 </html>

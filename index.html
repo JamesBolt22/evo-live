@@ -37,23 +37,44 @@
   th { color: var(--ink2); font-weight: 500; }
   td i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   #err { color: #b3261e; font-size: 13px; margin-top: 8px; }
+  .verdict { font-size: 22px; font-weight: 650; line-height: 1.25; margin: 2px 0 4px; }
+  .chart.tall { height: 290px; }
+  .kind { padding: 8px 0 7px; border-top: 1px solid var(--grid); }
+  .kind:first-child { border-top: 0; }
+  .kind i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .kind b { font-weight: 650; }
+  .kind .num { font-variant-numeric: tabular-nums; }
+  .kind .why { color: var(--ink2); font-size: 13px; margin: 2px 0 0 18px; }
+  .trend { font-size: 12.5px; padding: 1px 7px; border-radius: 9px; margin-left: 6px; background: #ececea; color: var(--ink); white-space: nowrap; }
+  #kinds-list { margin-top: 6px; }
   ul { margin: 4px 0 6px; padding-left: 18px; font-size: 13.5px; }
   li { margin: 2px 0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Live run: eight founders</h1>
+  <h1>Live run: is anything new taking over?</h1>
   <div class="sub" id="sub">loading…</div>
+  <div id="err"></div>
+
+  <section class="card">
+    <div class="verdict" id="verdict">–</div>
+    <p class="note" id="verdict-note"></p>
+    <div class="chart tall"><canvas id="c-win"></canvas></div>
+    <p class="note" style="margin-top:8px">Every creature, by its code, as a share of all of them. <b>Grey</b>: a founder's own
+      code, unchanged. <b>Light grey</b>: tiny changes that never spread. <b>Each colour</b>: a new kind that spread to at least
+      1 in 20 creatures (its band starts from when it had 10). A colour that keeps widening is a change that makes a difference.</p>
+    <div id="kinds-list"></div>
+  </section>
+
   <div class="tiles">
     <div class="tile"><b id="n-alive">–</b><span>creatures</span></div>
-    <div class="tile"><b id="n-kinds">–</b><span>kinds (creatures with different genes)</span></div>
-    <div class="tile"><b id="n-top">–</b><span id="s-top">of them the commonest kind</span></div>
-    <div class="tile"><b id="n-big">–</b><span>bytes in the biggest body</span></div>
     <div class="tile"><b id="n-deep">–</b><span>copies of copies, the deepest line</span></div>
+    <div class="tile"><b id="n-spread">–</b><span>new kinds that spread so far</span></div>
+    <div class="tile"><b id="n-own">–</b><span>of creatures with a founder's own code</span></div>
+    <div class="tile"><b id="n-big">–</b><span>bytes in the biggest body</span></div>
     <div class="tile"><b id="n-food">–</b><span>bytes of loose food</span></div>
   </div>
-  <div id="err"></div>
 
   <section class="card">
     <h2>Which ways last</h2>
@@ -69,9 +90,8 @@
 
   <section class="card">
     <h2>Does it fall to one thing?</h2>
-    <p class="note">How many kinds there are (creatures whose genes differ in any word count as different kinds).</p>
-    <div class="chart"><canvas id="c-kinds"></canvas></div>
-    <p class="note" style="margin-top:10px">The commonest kind's share of all creatures. Near 100% means one kind has taken over.</p>
+    <p class="note">The commonest kind's share of all creatures (any code, the founders' own too). Near 100% means one kind
+      has taken over everything.</p>
     <div class="chart"><canvas id="c-top"></canvas></div>
   </section>
 
@@ -135,15 +155,59 @@ function chart(id, sets, o) {
 const pts = (xs, ys) => xs.map((x, i) => ({ x, y: ys[i] }));
 const one = (label, xs, ys, k) => [{ label, data: pts(xs, ys), borderColor: COL[k], backgroundColor: COL[k] }];
 
+// the answer at the top: the founders' own code, the new kinds that spread (the six biggest now in colour), the tiny changes
+const OWN = '#8a8a8a', OTHER = '#bdbdbd', SMALL = '#e2e2df';
+const pct = (n, all) => all ? 100 * n / all : 0;
+const pctText = v => v >= 10 || v === 0 ? Math.round(v) + '%' : v.toFixed(1) + '%';
+const letter = id => id < 26 ? String.fromCharCode(65 + id) : '#' + (id + 1);
+function trend(k) {
+  if (!k.now) return 'gone';
+  if (k.now > 1.1 * k.then && k.now - k.then >= 20) return 'growing';
+  if (k.now < 0.9 * k.then) return 'shrinking';
+  return 'steady';
+}
+function drawKinds(d, L) {
+  const r = d.rows, ticks = r.tick, kinds = d.kinds || [], slots = d.slots || [];
+  const share = ys => ticks.map((x, i) => ({ x, y: pct(ys[i] || 0, r.alive[i]) }));
+  const sets = [];
+  const band = (label, ys, color) => ({ label, data: share(ys), borderColor: '#ffffff', borderWidth: 1, backgroundColor: color, fill: sets.length ? '-1' : 'origin', pointRadius: 0 });
+  sets.push(band("a founder's own code", r.own || [], OWN));
+  slots.forEach((id, s) => { if (id >= 0) sets.push(band('new kind ' + letter(id), r.shown[s], COL[s])); });
+  if ((r.other || []).some(v => v > 0)) sets.push(band('new kinds that spread before, smaller now', r.other, OTHER));
+  sets.push(band('tiny changes', r.small || [], SMALL));
+  const o = opts('% of creatures', 100, true);
+  o.plugins.tooltip.callbacks.label = it => ' ' + it.dataset.label + ': ' + pctText(it.parsed.y);
+  o.plugins.legend.labels.filter = it => true;
+  chart('c-win', sets, o);
+
+  const alive = L.alive || 0, ownNow = L.own || 0, live = kinds.filter(k => k.now > 0);
+  const big = live.slice().sort((a, b) => b.now - a.now)[0];
+  document.getElementById('verdict').textContent = !kinds.length ? 'Nothing new has spread yet'
+    : kinds.length === 1 ? '1 new kind has spread' : `${kinds.length} new kinds have spread`;
+  document.getElementById('verdict-note').textContent = !kinds.length
+    ? `A new kind shows here in colour once 1 in 20 creatures are of it. The founders' own code: ${pctText(pct(ownNow, alive))} of creatures.`
+    : (big ? `The biggest now: new kind ${letter(big.id)}, ${fmt(big.now)} creatures (${pctText(pct(big.now, alive))}), ${trend(big)}. ` : 'None of them is left now. ')
+      + `The founders' own code: ${pctText(pct(ownNow, alive))} of creatures.`;
+  const shownIds = slots.filter(id => id >= 0);
+  const rows = shownIds.map(id => kinds[id]).sort((a, b) => b.now - a.now).map(k => {
+    const s = slots.indexOf(k.id);
+    return `<div class="kind"><i style="background:${COL[s]}"></i><b>New kind ${letter(k.id)}</b> <span class="num">${fmt(k.now)} creatures · ${pctText(pct(k.now, alive))}</span>` +
+      `<span class="trend">${trend(k)}</span><div class="why">${k.changed} · from the founder that ${k.way.replace(/^water/, 'hands its copy to water').replace(/^anything/, 'hands its copy to the nearest thing')} · spread at tick ${fmt(k.tick)}</div></div>`;
+  });
+  const before = kinds.length - shownIds.length;
+  if (before > 0) rows.push(`<div class="kind"><span class="why" style="margin-left:0">${before} more new kind${before > 1 ? 's' : ''} spread earlier and ${before > 1 ? 'are' : 'is'} smaller now (darker grey).</span></div>`);
+  document.getElementById('kinds-list').innerHTML = rows.join('');
+  document.getElementById('n-spread').textContent = fmt(kinds.length);
+  document.getElementById('n-own').textContent = alive ? pctText(pct(ownNow, alive)) : '–';
+}
+
 let built = false;
 function draw(d) {
   const r = d.rows, L = d.last || {}, ticks = r.tick, W = d.ways.length;
   document.getElementById('sub').textContent =
     `tick ${fmt(d.time)} · ${L.tps != null ? L.tps.toFixed(1) : '–'} ticks a second · ${d.status} · updated ${new Date(d.updated).toLocaleTimeString('en-GB')}`;
   document.getElementById('n-alive').textContent = fmt(L.alive);
-  document.getElementById('n-kinds').textContent = fmt(L.kinds);
-  document.getElementById('n-top').textContent = L.alive ? Math.round(100 * L.top / L.alive) + '%' : '–';
-  document.getElementById('s-top').textContent = `of them the commonest kind (${fmt(L.top)})`;
+  try { drawKinds(d, L); } catch (e) { document.getElementById('err').textContent = 'the new-kinds part failed: ' + e.message; }
   document.getElementById('n-big').textContent = fmt(L.big);
   document.getElementById('n-deep').textContent = fmt(L.deep);
   document.getElementById('n-food').textContent = fmt(L.food);
@@ -164,7 +228,6 @@ function draw(d) {
   document.getElementById('now').innerHTML = '<tr><th>way</th><th>creatures</th><th>bytes they hold</th></tr>' +
     d.ways.map((w, k) => `<tr><td><i style="background:${COL[k]}"></i>${w}</td><td>${fmt(L.by ? L.by[k] : 0)}</td><td>${fmt(L.bybytes ? L.bybytes[k] : 0)}</td></tr>`).join('');
 
-  chart('c-kinds', one('kinds', ticks, r.kinds, 0), opts('kinds'));
   chart('c-top', one('the commonest kind, % of creatures', ticks, r.top.map((t, i) => r.alive[i] ? 100 * t / r.alive[i] : 0), 0), opts('% of creatures', 100));
   chart('c-bytes', [
     { label: 'held by creatures', data: pts(ticks, r.held), borderColor: COL[0], backgroundColor: COL[0] + '99', fill: 'origin' },

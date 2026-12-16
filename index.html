@@ -74,7 +74,7 @@
     <div class="tile"><b id="n-alive">–</b><span>creatures</span></div>
     <div class="tile"><b id="n-deep">–</b><span>copies of copies, the deepest line</span></div>
     <div class="tile"><b id="n-spread">–</b><span>changes that spread so far</span></div>
-    <div class="tile"><b id="n-own">–</b><span>of creatures with a founder's own code</span></div>
+    <div class="tile"><b id="n-own">–</b><span>of creatures with no change that does anything</span></div>
     <div class="tile"><b id="n-big">–</b><span>bytes in the biggest body</span></div>
     <div class="tile"><b id="n-food">–</b><span>bytes of loose food</span></div>
   </div>
@@ -184,7 +184,7 @@ function drawChanges(d, L) {
   }
   const alive = L.alive || 0, ownNow = L.own || 0;
   const big = chs.filter(k => k.now > 0).sort((a, b) => b.now - a.now)[0];
-  const ownText = `A founder's own code, unchanged: ${pctText(pct(ownNow, alive))} of creatures.`;
+  const ownText = `A founder's own code, with no change that does anything: ${pctText(pct(ownNow, alive))} of creatures.`;
   document.getElementById('verdict').textContent = !chs.length ? 'No change has spread yet'
     : chs.length === 1 ? '1 change has spread' : `${chs.length} changes have spread`;
   document.getElementById('verdict-note').textContent = !chs.length

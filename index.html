@@ -21,6 +21,9 @@
   .tile { padding: 10px 12px; }
   .tile b { display: block; font-size: 25px; line-height: 1.2; }
   .tile span { color: var(--ink2); font-size: 12.5px; }
+  .tile small { display: block; color: var(--ink2); font-size: 12px; margin-top: 3px; }
+  .card .tiles { margin-top: 6px; }
+  @media (min-width: 600px) { .tiles.three { grid-template-columns: repeat(3, 1fr); } }
   .card { padding: 12px 12px 8px; margin-top: 12px; }
   h2 { font-size: 16px; margin: 0 0 2px; }
   .note { color: var(--ink2); font-size: 13px; margin: 0 0 8px; }
@@ -70,14 +73,45 @@
     <div id="changes-list"></div>
   </section>
 
-  <div class="tiles">
-    <div class="tile"><b id="n-alive">–</b><span>creatures</span></div>
-    <div class="tile"><b id="n-deep">–</b><span>copies of copies, the deepest line</span></div>
-    <div class="tile"><b id="n-spread">–</b><span>changes that spread so far</span></div>
-    <div class="tile"><b id="n-own">–</b><span>of creatures with no change that does anything</span></div>
-    <div class="tile"><b id="n-big">–</b><span>bytes in the biggest body</span></div>
-    <div class="tile"><b id="n-food">–</b><span>bytes of loose food</span></div>
-  </div>
+  <section class="card">
+    <h2>Right now</h2>
+    <div class="tiles three">
+      <div class="tile"><b id="n-alive">–</b><span>creatures</span></div>
+      <div class="tile"><b id="n-kinds">–</b><span>kinds of creature</span></div>
+      <div class="tile"><b id="n-top">–</b><span>in the biggest family: creatures alike in every word of their genes</span></div>
+      <div class="tile"><b id="n-lead">–</b><span id="n-lead-l">of creatures from the leading way</span></div>
+      <div class="tile"><b id="n-sink">–</b><span>sinking (heavier than water) · floating (lighter)</span></div>
+      <div class="tile"><b id="n-ends">–</b><span>by the floor · under the lid (the bottom and the top fifth of the sea)</span></div>
+      <div class="tile"><b id="n-clumped">–</b><span id="n-clumped-l">creatures stuck in clumps of 3 or more things</span></div>
+      <div class="tile"><b id="n-food">–</b><span>bytes of loose food</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>So far</h2>
+    <div class="tiles three">
+      <div class="tile"><b id="n-born">–</b><span>creatures born</span></div>
+      <div class="tile"><b id="n-died">–</b><span>creatures died</span></div>
+      <div class="tile"><b id="n-starved">–</b><span>starved: no byte left to pay for a call</span></div>
+      <div class="tile"><b id="n-bites">–</b><span>bites taken out of other creatures</span></div>
+      <div class="tile"><b id="n-killed">–</b><span>creatures killed by a bite</span></div>
+      <div class="tile"><b id="n-wrong">–</b><span>bits copied wrong</span></div>
+      <div class="tile"><b id="n-spread">–</b><span>changes that spread</span></div>
+      <div class="tile"><b id="n-time">–</b><span id="n-time-l">running</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Records</h2>
+    <div class="tiles three">
+      <div class="tile"><b id="r-oldest">–</b><span>ticks old: the oldest creature alive</span><small id="r-oldest-d"></small></div>
+      <div class="tile"><b id="r-kids">–</b><span>children from one creature, the most</span><small id="r-kids-d"></small></div>
+      <div class="tile"><b id="r-big">–</b><span>bytes in one body, the most</span><small id="r-big-d"></small></div>
+      <div class="tile"><b id="r-clump">–</b><span>things stuck together in one clump, the most</span><small id="r-clump-d"></small></div>
+      <div class="tile"><b id="r-deep">–</b><span>copies of copies in one line, the most</span><small id="r-deep-d"></small></div>
+      <div class="tile"><b id="r-most">–</b><span>creatures at once, the most</span><small id="r-most-d"></small></div>
+    </div>
+  </section>
 
   <section class="card">
     <h2>Which ways last</h2>
@@ -200,7 +234,34 @@ function drawChanges(d, L) {
   if (before > 0) rows.push(`<div class="kind"><span class="why" style="margin-left:0">${before} more change${before > 1 ? 's' : ''} spread earlier and ${before > 1 ? 'are' : 'is'} carried by fewer now.</span></div>`);
   document.getElementById('changes-list').innerHTML = rows.join('');
   document.getElementById('n-spread').textContent = fmt(chs.length);
-  document.getElementById('n-own').textContent = alive ? pctText(pct(ownNow, alive)) : '–';
+}
+
+// the scoreboard (18 Dec, James: "The live page needs more stats and fun figures, not just grapphs"): right now from the
+// last line; so far and the records from every line (the pusher's score)
+const dur = sec => { const s = Math.round(sec || 0), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`; };
+const put = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+function drawScore(d, L) {
+  const s = d.score || {}, alive = L.alive || 0;
+  put('n-kinds', fmt(L.kinds));
+  put('n-top', fmt(L.top));
+  put('n-lead', s.lead != null ? pctText(pct(s.leadn, alive)) : '–');
+  put('n-lead-l', s.lead != null ? 'of creatures from one way: ' + d.ways[s.lead] : 'of creatures from the leading way');
+  put('n-sink', L.heavy != null ? `${fmt(L.heavy)} · ${fmt(L.light)}` : '–');
+  put('n-ends', L.floor != null ? `${fmt(L.floor)} · ${fmt(L.lid)}` : '–');
+  put('n-clumped', fmt(L.inclumps));
+  put('n-clumped-l', L.clumps != null ? `creatures stuck in clumps of 3 or more things (${fmt(L.clumps)} clumps)` : 'creatures stuck in clumps of 3 or more things');
+  put('n-food', fmt(L.food));
+  put('n-born', fmt(s.born)); put('n-died', fmt(s.died)); put('n-starved', fmt(s.starved));
+  put('n-bites', fmt(s.bites)); put('n-killed', fmt(s.killed)); put('n-wrong', fmt(s.wrong));
+  put('n-time', dur(s.real)); put('n-time-l', `running, ${fmt(s.ticks)} ticks so far`);
+  put('r-oldest', fmt(L.oldest));
+  put('r-oldest-d', L.oldest != null ? `from ${d.ways[L.oldestway] || 'a founder'}; the oldest ever seen ${fmt(s.oldestmost)}` : '');
+  put('r-kids', fmt(s.kidsmost)); put('r-kids-d', L.kids != null ? `by one creature alive now: ${fmt(L.kids)}` : '');
+  put('r-big', fmt(s.bigmost)); put('r-big-d', `the biggest now ${fmt(L.big)}`);
+  put('r-clump', fmt(s.clumpbigmost)); put('r-clump-d', L.clumpbig != null ? `the biggest now ${fmt(L.clumpbig)}` : '');
+  put('r-deep', fmt(s.deepmost)); put('r-deep-d', `the deepest now ${fmt(L.deep)}`);
+  put('r-most', fmt(s.alivemost)); put('r-most-d', s.aliveat != null ? `at tick ${fmt(s.aliveat)}` : '');
 }
 
 let built = false;
@@ -210,9 +271,7 @@ function draw(d) {
     `tick ${fmt(d.time)} · ${L.tps != null ? L.tps.toFixed(1) : '–'} ticks a second · ${d.status} · updated ${new Date(d.updated).toLocaleTimeString('en-GB')}`;
   document.getElementById('n-alive').textContent = fmt(L.alive);
   try { drawChanges(d, L); } catch (e) { document.getElementById('err').textContent = 'the changes part failed: ' + e.message; }
-  document.getElementById('n-big').textContent = fmt(L.big);
-  document.getElementById('n-deep').textContent = fmt(L.deep);
-  document.getElementById('n-food').textContent = fmt(L.food);
+  try { drawScore(d, L); } catch (e) { document.getElementById('err').textContent = 'the scoreboard failed: ' + e.message; }
 
   // one small chart for each way, all on the same scale
   const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; };
@@ -244,7 +303,10 @@ function draw(d) {
     `A way is three choices: where its copy goes (in front of the nearest thing, or only onto water), where a bite starts (the front of what it holds, or a byte at random), and whether it eats its own kind or lets it be.`,
     `Every call costs a byte; a creature with nothing left to pay stops and is food. Each copy gets a ${d.lunch}-byte lunch.`,
     `Copying mistakes: one byte in ${fmt(1 / d.flaw)} copied; wear: ${d.wear} a bit a tick, ${fmt(d.vent)} times that at the vent.`
-  ].map(s => `<li>${s}</li>`).join('');
+  ].concat(d.vents != null ? [`The sea: ${fmt(d.vents)} warm vents on its floor, ${d.depth.toFixed(1)} grains deep` +
+      (d.warmth != null ? `, ${d.warmth} times as warm as the first runs` : '') + '. Warm water rises; a creature with more 1s than 0s is heavier than water and sinks, more 0s and it floats.'] : [])
+    .concat(['Records are the most any line of numbers has had, one line every ' + fmt(d.every) + ' ticks.'])
+    .map(s => `<li>${s}</li>`).join('');
 }
 
 let stamp = null;

@@ -65,10 +65,11 @@
     <p class="note" id="verdict-note"></p>
     <div id="win-box">
       <div class="chart tall"><canvas id="c-win"></canvas></div>
-      <p class="note" style="margin-top:8px">Each line is one family: the share of all creatures in it. A family is a
-        founder's way and the changes that have spread that its creatures carry (a change once found in 1 in 20 creatures);
-        rare changes do not count. The eight biggest have colours, the same as in the 3-D view, each keeping its own while it
-        stays among them. A family is named once it has 1 in 20 creatures.</p>
+      <p class="note" style="margin-top:8px">Each line is one family: the share of all creatures in it. Each founder's way
+        is a family from the start; a family's creatures that carry one more change that has spread (a change once found in
+        1 in 20 creatures) become a new family once 100 of them do. Each creature counts in the newest family whose changes
+        it all carries, so the shares add up to all creatures. The eight biggest have colours, the same as in the 3-D view,
+        each keeping its own while it stays among them.</p>
     </div>
     <div id="fam-list"></div>
   </section>
@@ -228,10 +229,8 @@ function drawFamilies(d, L) {
   document.getElementById('verdict-note').textContent = (fs.length ? `${fs.length} ${fs.length > 1 ? 'families' : 'family'} named so far; ` : '') +
     `${chs.length} ${chs.length === 1 ? 'change has' : 'changes have'} spread. ` + ownText;
   const what = f => {
-    if (!f.added.length) return wayWords(f.way) + ', with no change that spread';
-    const ws = f.added.slice(0, 3).map(id => chs[id] ? chs[id].what : '?'), more = f.added.length - ws.length;
-    return `from ${f.parent >= 0 ? famName(f.parent) : wayWords(f.way)}, by ${f.added.length === 1 ? 'one change' : f.added.length + ' changes'}: ` +
-      ws.join('; ') + (more > 0 ? `; and ${more} more` : '');
+    if (!f.added.length) return f.way ? wayWords(f.way) : 'creatures from no founder';
+    return `from ${f.parent >= 0 ? famName(f.parent) : wayWords(f.way)}: ` + f.added.map(id => chs[id] ? chs[id].what : '?').join('; ');
   };
   const rows = coloured.map(f => `<div class="kind"><i style="background:${COL[f.slot]}"></i><b>${famName(f.id)}</b> <span class="num">${pctText(pct(f.now, alive))} of creatures (${fmt(f.now)})</span>` +
     `<span class="trend">${trend(f)}</span><div class="why">${esc(what(f))} · named at tick ${fmt(f.tick)}</div></div>`);

@@ -49,7 +49,7 @@
   .kind .num { font-variant-numeric: tabular-nums; }
   .kind .why { color: var(--ink2); font-size: 13px; margin: 2px 0 0 18px; }
   .trend { font-size: 12.5px; padding: 1px 7px; border-radius: 9px; margin-left: 6px; background: #ececea; color: var(--ink); white-space: nowrap; }
-  #changes-list { margin-top: 6px; }
+  #fam-list { margin-top: 6px; }
   ul { margin: 4px 0 6px; padding-left: 18px; font-size: 13.5px; }
   li { margin: 2px 0; }
 </style>
@@ -65,12 +65,12 @@
     <p class="note" id="verdict-note"></p>
     <div id="win-box">
       <div class="chart tall"><canvas id="c-win"></canvas></div>
-      <p class="note" style="margin-top:8px">Each line is one change to the founders' code: the share of all creatures that
-        carry it, whatever else they have changed. A change shows here once 1 in 20 creatures carry it (its line starts from
-        when 10 did); tiny changes that do nothing stay rare and never show. A line that keeps rising is a change that makes a
-        difference, or one riding along with such a change.</p>
+      <p class="note" style="margin-top:8px">Each line is one family: the share of all creatures in it. A family is a
+        founder's way and the changes that have spread that its creatures carry (a change once found in 1 in 20 creatures);
+        rare changes do not count. The eight biggest have colours, the same as in the 3-D view, each keeping its own while it
+        stays among them. A family is named once it has 1 in 20 creatures.</p>
     </div>
-    <div id="changes-list"></div>
+    <div id="fam-list"></div>
   </section>
 
   <section class="card">
@@ -192,8 +192,7 @@ function chart(id, sets, o) {
 const pts = (xs, ys) => xs.map((x, i) => ({ x, y: ys[i] }));
 const one = (label, xs, ys, k) => [{ label, data: pts(xs, ys), borderColor: COL[k], backgroundColor: COL[k] }];
 
-// the answer at the top: the changes to the founders' code that spread, each by the share of creatures that carry it (the six
-// most carried now in colour)
+// shares, and whether a count grows, shrinks or holds over the last 1,000 ticks
 const pct = (n, all) => all ? 100 * n / all : 0;
 const pctText = v => v >= 10 || v === 0 ? Math.round(v) + '%' : v.toFixed(1) + '%';
 const letter = id => id < 26 ? String.fromCharCode(65 + id) : '#' + (id + 1);
@@ -204,37 +203,44 @@ function trend(k) {
   return 'steady';
 }
 const wayWords = w => 'the founder that ' + w.replace(/^water/, 'hands its copy to water').replace(/^anything/, 'hands its copy to the nearest thing');
-function drawChanges(d, L) {
-  const r = d.rows, ticks = r.tick, chs = d.changes || [], slots = d.slots || [];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// the answer at the top (18 Dec, his "I dont think its showing differences properly", then "Yes, build it"): the families,
+// each a founder's way and the changes that have spread that its creatures carry; the eight biggest in colour, as in the 3-D
+// view, each with the changes it added to the family it came from
+const famName = id => 'F' + (id + 1);
+function drawFamilies(d, L) {
+  const r = d.rows, ticks = r.tick, fs = d.families || [], chs = d.changes || [], alive = L.alive || 0;
+  const coloured = fs.filter(f => f.slot >= 0).sort((a, b) => b.now - a.now);
   const share = ys => ticks.map((x, i) => ({ x, y: pct(ys[i] || 0, r.alive[i]) }));
-  const sets = [];
-  slots.forEach((id, s) => { if (id >= 0) sets.push({ label: 'change ' + letter(id), data: share(r.shown[s]), borderColor: COL[s], backgroundColor: COL[s] }); });
+  const sets = coloured.map(f => ({ label: famName(f.id), data: share((r.fam || {})[f.id] || []), borderColor: COL[f.slot], backgroundColor: COL[f.slot] }));
   document.getElementById('win-box').style.display = sets.length ? '' : 'none';
   if (sets.length) {
-    const o = opts('% of creatures that carry it', 100, false);
+    const o = opts('% of creatures in it', 100, false);
     o.plugins.legend.display = sets.length > 1;
     o.plugins.tooltip.callbacks.label = it => ' ' + it.dataset.label + ': ' + pctText(it.parsed.y);
     chart('c-win', sets, o);
   }
-  const alive = L.alive || 0, ownNow = L.own || 0;
-  const big = chs.filter(k => k.now > 0).sort((a, b) => b.now - a.now)[0];
-  const ownText = `A founder's own code, with no change that does anything: ${pctText(pct(ownNow, alive))} of creatures.`;
-  document.getElementById('verdict').textContent = !chs.length ? 'No change has spread yet'
-    : chs.length === 1 ? '1 change has spread' : `${chs.length} changes have spread`;
-  document.getElementById('verdict-note').textContent = !chs.length
-    ? `A change shows here once 1 in 20 creatures carry it. ${ownText}`
-    : (big ? `The most carried now: change ${letter(big.id)}, in ${pctText(pct(big.now, alive))} of creatures, ${trend(big)}. ` : 'No creature carries any of them now. ') + ownText;
-  const shownIds = slots.filter(id => id >= 0);
-  const rows = shownIds.map(id => chs[id]).sort((a, b) => b.now - a.now).map(k => {
-    const s = slots.indexOf(k.id);
-    return `<div class="kind"><i style="background:${COL[s]}"></i><b>Change ${letter(k.id)}</b> <span class="num">in ${pctText(pct(k.now, alive))} of creatures (${fmt(k.now)})</span>` +
-      `<span class="trend">${trend(k)}</span><div class="why">${k.what} · from ${wayWords(k.way)} · spread at tick ${fmt(k.tick)}</div></div>`;
-  });
-  const before = chs.length - shownIds.length;
-  if (before > 0) rows.push(`<div class="kind"><span class="why" style="margin-left:0">${before} more change${before > 1 ? 's' : ''} spread earlier and ${before > 1 ? 'are' : 'is'} carried by fewer now.</span></div>`);
-  document.getElementById('changes-list').innerHTML = rows.join('');
+  const big = coloured[0];
+  document.getElementById('verdict').textContent = !fs.length ? 'No family named yet'
+    : big ? `The biggest family: ${famName(big.id)}, ${pctText(pct(big.now, alive))} of creatures, ${trend(big)}` : 'No named family has creatures now';
+  const ownText = `A founder's own code, with no change that does anything: ${pctText(pct(L.own || 0, alive))} of creatures.`;
+  document.getElementById('verdict-note').textContent = (fs.length ? `${fs.length} ${fs.length > 1 ? 'families' : 'family'} named so far; ` : '') +
+    `${chs.length} ${chs.length === 1 ? 'change has' : 'changes have'} spread. ` + ownText;
+  const what = f => {
+    if (!f.added.length) return wayWords(f.way) + ', with no change that spread';
+    const ws = f.added.slice(0, 3).map(id => chs[id] ? chs[id].what : '?'), more = f.added.length - ws.length;
+    return `from ${f.parent >= 0 ? famName(f.parent) : wayWords(f.way)}, by ${f.added.length === 1 ? 'one change' : f.added.length + ' changes'}: ` +
+      ws.join('; ') + (more > 0 ? `; and ${more} more` : '');
+  };
+  const rows = coloured.map(f => `<div class="kind"><i style="background:${COL[f.slot]}"></i><b>${famName(f.id)}</b> <span class="num">${pctText(pct(f.now, alive))} of creatures (${fmt(f.now)})</span>` +
+    `<span class="trend">${trend(f)}</span><div class="why">${esc(what(f))} · named at tick ${fmt(f.tick)}</div></div>`);
+  const rest = alive - coloured.reduce((s, f) => s + f.now, 0);
+  if (coloured.length) rows.push(`<div class="kind"><span class="why" style="margin-left:0">In no family with a colour: ${pctText(pct(rest, alive))} of creatures (${fmt(rest)}).</span></div>`);
+  document.getElementById('fam-list').innerHTML = rows.join('');
   document.getElementById('n-spread').textContent = fmt(chs.length);
 }
+
 
 // the scoreboard (18 Dec, James: "The live page needs more stats and fun figures, not just grapphs"): right now from the
 // last line; so far and the records from every line (the pusher's score)
@@ -270,7 +276,7 @@ function draw(d) {
   document.getElementById('sub').textContent =
     `tick ${fmt(d.time)} · ${L.tps != null ? L.tps.toFixed(1) : '–'} ticks a second · ${d.status} · updated ${new Date(d.updated).toLocaleTimeString('en-GB')}`;
   document.getElementById('n-alive').textContent = fmt(L.alive);
-  try { drawChanges(d, L); } catch (e) { document.getElementById('err').textContent = 'the changes part failed: ' + e.message; }
+  try { drawFamilies(d, L); } catch (e) { document.getElementById('err').textContent = 'the families part failed: ' + e.message; }
   try { drawScore(d, L); } catch (e) { document.getElementById('err').textContent = 'the scoreboard failed: ' + e.message; }
 
   // one small chart for each way, all on the same scale

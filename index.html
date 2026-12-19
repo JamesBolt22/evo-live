@@ -75,6 +75,13 @@
   </section>
 
   <section class="card">
+    <h2>Defences</h2>
+    <div class="verdict" id="def-verdict">–</div>
+    <p class="note" id="def-note"></p>
+    <div id="def-list"></div>
+  </section>
+
+  <section class="card">
     <h2>Right now</h2>
     <div class="tiles three">
       <div class="tile"><b id="n-alive">–</b><span>creatures</span></div>
@@ -240,6 +247,40 @@ function drawFamilies(d, L) {
   document.getElementById('n-spread').textContent = fmt(chs.length);
 }
 
+// the defences (19 Dec, his "Okay yes" to a measure of defences, built on his "Go"): each family that came from another
+// against the family it came from, so that only its change differs: the bites that took something from its creatures, and
+// those that left one no gene, against what the family it came from would have at its rate, each first set against all
+// creatures at the same times. (Against all creatures alone, the biggest family would look defended only because its own
+// kind spares it.)
+const DEF_LEAST = 100, KILL_LEAST = 30;   // bites, and kills, before a family is judged: on its parent's creatures, and expected on its own at its parent's rate (stand-ins, for the page only)
+const often = (verb, o, e) => e < 1 ? `${verb}: too few to tell` : o === 0 ? `never ${verb}` : o < e / 1.1 ? `${verb} ${(e / o).toFixed(1)} times less often`
+  : o > 1.1 * e ? `${verb} ${(o / e).toFixed(1)} times as often` : `${verb} as often`;
+function drawDefences(d) {
+  const ds = d.defences, fs = d.families || [], chs = d.changes || [], list = document.getElementById('def-list'), F = famName;
+  if (!ds) { put('def-verdict', 'Not counted in this run'); put('def-note', 'This run started before bites were counted by family.'); list.innerHTML = ''; return; }
+  const judged = ds.filter(x => x.eb >= DEF_LEAST && x.bp >= DEF_LEAST)
+    .map(x => Object.assign({}, x, { rb: x.b / x.eb, rk: x.ek >= KILL_LEAST && x.kp >= KILL_LEAST ? x.k / x.ek : 1 }));
+  judged.sort((a, b) => Math.min(a.rb, a.rk) - Math.min(b.rb, b.rk));
+  const best = judged[0];
+  let verdict = 'No defence yet';
+  if (!fs.some(f => f.parent >= 0)) verdict = 'No family has come from another yet';
+  else if (!best) verdict = 'Too few bites yet to tell';
+  else if (best.rb < 0.5) verdict = best.b === 0 ? `A defence: ${F(best.id)}'s creatures are never bitten, where ${F(best.parent)}'s rate gives ${fmt(Math.round(best.eb))} bites`
+    : `A defence: ${F(best.id)}'s creatures are ${often('bitten', best.b, best.eb)} than ${F(best.parent)}'s`;
+  else if (best.rk < 0.5) verdict = best.k === 0 ? `A defence: ${F(best.id)}'s creatures are never killed by a bite, where ${F(best.parent)}'s rate gives ${fmt(Math.round(best.ek))}`
+    : `A defence: ${F(best.id)}'s creatures are ${often('killed by bites', best.k, best.ek)} than ${F(best.parent)}'s`;
+  put('def-verdict', verdict);
+  put('def-note', `Each family against the family it came from, so only its change differs, over the last ${fmt(d.defwindow)} ticks, both set against all creatures at the same times. ` +
+    `A family is judged once its parent has had ${DEF_LEAST} bites and as many would be expected on it at its parent's rate; bitten or killed under half as often counts as a defence (stand-ins, for the page only).`);
+  const added = id => { const f = fs.find(q => q.id === id); return f && f.added.length ? f.added.map(c => chs[c] ? chs[c].what : '?').join('; ') : ''; };
+  const shown = judged.slice(0, 6);
+  list.innerHTML = shown.map(x => `<div class="kind"><b>${F(x.id)}</b> <span class="num" style="white-space:nowrap">${fmt(x.now)} creatures</span>` +
+      `<div style="margin:3px 0 0 12px"><span class="trend">${often('bitten', x.b, x.eb)}</span> <span class="trend">${often('killed', x.k, x.ek)}</span></div>` +
+      `<div class="why">from ${F(x.parent)}: ${esc(added(x.id))} · ${fmt(x.b)} bites where ${F(x.parent)}'s rate gives ${fmt(Math.round(x.eb))}; ` +
+      `${fmt(x.k)} killed where it gives ${fmt(Math.round(x.ek))}</div></div>`).join('') +
+    (judged.length > shown.length ? `<div class="kind"><span class="why" style="margin-left:0">And ${judged.length - shown.length} more families judged.</span></div>` : '');
+}
+
 
 // the scoreboard (18 Dec, James: "The live page needs more stats and fun figures, not just grapphs"): right now from the
 // last line; so far and the records from every line (the pusher's score)
@@ -277,6 +318,7 @@ function draw(d) {
   document.getElementById('n-alive').textContent = fmt(L.alive);
   try { drawFamilies(d, L); } catch (e) { document.getElementById('err').textContent = 'the families part failed: ' + e.message; }
   try { drawScore(d, L); } catch (e) { document.getElementById('err').textContent = 'the scoreboard failed: ' + e.message; }
+  try { drawDefences(d); } catch (e) { document.getElementById('err').textContent = 'the defences part failed: ' + e.message; }
 
   // one small chart for each way, all on the same scale
   const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; };
@@ -307,7 +349,7 @@ function draw(d) {
     `${fmt(d.food)} bytes of food at the start; ${fmt(d.bytes)} bytes in all, never made or lost.`,
     `A way is three choices: where its copy goes (in front of the nearest thing, or only onto water), where a bite starts (the front of what it holds, or a byte at random), and whether it eats its own kind or lets it be.`,
     `Every call costs a byte; a creature with nothing left to pay stops and is food. Each copy gets a ${d.lunch}-byte lunch.`,
-    `Copying mistakes: one byte in ${fmt(1 / d.flaw)} copied; wear: ${d.wear} a bit a tick, ${fmt(d.vent)} times that at the vent.`
+    `Copying mistakes: one byte in ${fmt(1 / d.flaw)} copied; wear: a knock harder than ${d.knock} times the sea's warmth flips a bit in each it hits; the vents ${(+d.ventwarmth).toFixed(1)} times as warm.`
   ].concat(d.vents != null ? [`The sea: ${fmt(d.vents)} warm vents on its floor, ${d.depth.toFixed(1)} grains deep` +
       (d.warmth != null ? `, ${d.warmth} times as warm as the first runs` : '') + '. Warm water rises; a creature with more 1s than 0s is heavier than water and sinks, more 0s and it floats.'] : [])
     .concat(['Records are the most any line of numbers has had, one line every ' + fmt(d.every) + ' ticks.'])

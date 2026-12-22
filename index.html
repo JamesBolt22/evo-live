@@ -74,6 +74,24 @@
     <div id="fam-list"></div>
   </section>
 
+  <section class="card" id="gauge-card" style="display:none">
+    <h2>More genes than a founder?</h2>
+    <div class="verdict" id="g-verdict">–</div>
+    <p class="note" id="g-note"></p>
+    <div class="chart"><canvas id="c-genes"></canvas></div>
+    <div class="tiles">
+      <div class="tile"><b id="g-1">–</b><span>creatures with 1 gene running</span></div>
+      <div class="tile"><b id="g-2">–</b><span>with 2</span></div>
+      <div class="tile"><b id="g-3">–</b><span>with 3</span></div>
+      <div class="tile"><b id="g-4">–</b><span>with 4 or more</span></div>
+    </div>
+    <p class="note" style="margin-top:8px">A gene is a stretch of code that runs beside the others. It sleeps while a later
+      gene has the same start word: it runs no line and makes no call, but is still copied, and wakes if its start word
+      changes. More genes running is not yet a new job: that is read from the code. They are judged against the rest once
+      100 of them were about at both ends of the ticks compared; out-growing means multiplying at least 1.1 times as much
+      as the rest over those ticks (both stand-ins, for the page only).</p>
+  </section>
+
   <section class="card">
     <h2>Defences</h2>
     <div class="verdict" id="def-verdict">–</div>
@@ -310,6 +328,39 @@ function drawScore(d, L) {
   put('r-most', fmt(s.alivemost)); put('r-most-d', s.aliveat != null ? `at tick ${fmt(s.aliveat)}` : '');
 }
 
+// the gauge (21 Dec, the review's first gauge, his "Yes"; built 22 Dec on his "Yes build"): creatures by how many genes
+// they have running, those with more than a founder's against the rest (the selection rate between them, Lenski and others
+// 1991, from the sea's own counts: no race), and those carrying a gene asleep. Not shown for a run from before it.
+const OUTGROW = Math.log(1.1);   // out-growing, or falling behind, by 1.1 times: the page's own stand-in, as in trend()
+const GAUGE_LEAST = 100;         // creatures with more genes, at both ends of the ticks compared, before they are judged against the rest: the families' own 100 (a stand-in, for the page only)
+function drawGauge(d, L) {
+  const g = d.gauge, card = document.getElementById('gauge-card');
+  card.style.display = g ? '' : 'none';
+  if (!g) return;
+  const r = d.rows, all = g.more + g.rest, share = pctText(pct(g.more, all));
+  const grew = (now, then) => then ? `${(now / then).toFixed(2)} times` : 'from none';
+  let verdict;
+  if (!g.more) verdict = g.most ? `No creature runs more than a founder's ${g.base} genes now` : `No creature has run more than a founder's ${g.base} genes`;
+  else if (g.rate == null || g.more < GAUGE_LEAST || g.morethen < GAUGE_LEAST) verdict = `${share} of creatures run more genes than a founder's ${g.base}: too few yet to tell if they out-grow the rest`;
+  else verdict = `${share} of creatures run more genes than a founder's ${g.base}, ` +
+    (g.rate > OUTGROW ? 'and they are out-growing the rest' : g.rate < -OUTGROW ? 'and they are falling behind the rest' : 'keeping pace with the rest');
+  put('g-verdict', verdict);
+  put('g-note', (g.ticks ? `Over the last ${fmt(g.ticks)} ticks: creatures with more genes running went from ${fmt(g.morethen)} to ${fmt(g.more)} (${grew(g.more, g.morethen)}), ` +
+      `the rest from ${fmt(g.restthen)} to ${fmt(g.rest)} (${grew(g.rest, g.restthen)}). ` : '') +
+    (g.rate != null && g.more >= GAUGE_LEAST && g.morethen >= GAUGE_LEAST ? `Selection rate ${g.rate > 0 ? '+' : ''}${g.rate.toFixed(2)} over those ticks. ` : '') +
+    `${fmt(g.asleep)} creatures (${pctText(pct(g.asleep, all))}) carry a gene asleep` +
+    (g.drifted != null ? `; in ${fmt(g.drifted)} of them one differs from the gene it sleeps under.` : '.'));
+  for (let k = 0; k < 4; k++) put('g-' + (k + 1), fmt(g.by[k]));
+  const share100 = ys => r.tick.map((x, i) => ({ x, y: ys[i] == null || !r.alive[i] ? null : 100 * ys[i] / r.alive[i] }));
+  const o = opts('% of creatures', undefined, false);
+  o.plugins.legend.display = true; o.spanGaps = false;
+  o.plugins.tooltip.callbacks.label = it => ' ' + it.dataset.label + ': ' + pctText(it.parsed.y);
+  chart('c-genes', [
+    { label: `more genes running than a founder's ${g.base}`, data: share100(r.more || []), borderColor: COL[0], backgroundColor: COL[0] },
+    { label: 'carrying a gene asleep', data: share100(r.asleep || []), borderColor: COL[1], backgroundColor: COL[1] }
+  ], o);
+}
+
 let built = false;
 function draw(d) {
   const r = d.rows, L = d.last || {}, ticks = r.tick, W = d.ways.length;
@@ -319,6 +370,7 @@ function draw(d) {
   try { drawFamilies(d, L); } catch (e) { document.getElementById('err').textContent = 'the families part failed: ' + e.message; }
   try { drawScore(d, L); } catch (e) { document.getElementById('err').textContent = 'the scoreboard failed: ' + e.message; }
   try { drawDefences(d); } catch (e) { document.getElementById('err').textContent = 'the defences part failed: ' + e.message; }
+  try { drawGauge(d, L); } catch (e) { document.getElementById('err').textContent = 'the genes part failed: ' + e.message; }
 
   // one small chart for each way, all on the same scale
   const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; };
